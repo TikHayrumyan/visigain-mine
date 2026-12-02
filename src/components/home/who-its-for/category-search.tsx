@@ -2,11 +2,9 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import Script from "next/script";
 import {
   useActionState,
   useEffect,
-  useEffectEvent,
   useId,
   useRef,
   useState,
@@ -15,8 +13,8 @@ import {
   type KeyboardEvent,
   type MouseEvent,
   type ReactNode,
-  type RefObject,
 } from "react";
+import { InvisibleTurnstile, type TurnstileHandle } from "@/components/security/turnstile";
 import { FREE_SCAN } from "@/config/navigation";
 import { PRIMARY_BUTTON } from "@/components/ui/button-styles";
 import {
@@ -390,8 +388,6 @@ function Option({
   );
 }
 
-type TurnstileHandle = { execute: () => boolean; reset: () => void };
-
 function NotifyForm({
   query,
   notify,
@@ -463,11 +459,14 @@ function NotifyForm({
           key={widgetKey}
           siteKey={bot.siteKey}
           action={bot.action}
-          answer={state}
           handleRef={turnstileRef}
-          onToken={(next) => {
-            setCheckFailed(false);
-            setIssued(next);
+          onToken={(token) => {
+            if (token) {
+              setCheckFailed(false);
+              setIssued({ value: token, answer: state });
+              return;
+            }
+            setIssued(null);
           }}
           onFailed={() => {
             setIssued(null);
@@ -501,124 +500,7 @@ function NotifyForm({
   );
 }
 
-/**
- * The check runs in the background. Nothing is drawn. A token is taken when the form opens,
- * and again after every answer, because each token works once.
- */
 type IssuedToken = { value: string; answer: WaitlistState };
-
-function InvisibleTurnstile({
-  siteKey,
-  action,
-  answer,
-  handleRef,
-  onToken,
-  onFailed,
-}: {
-  siteKey: string;
-  action: string;
-  answer: WaitlistState;
-  handleRef: RefObject<TurnstileHandle | null>;
-  onToken: (issued: IssuedToken | null) => void;
-  onFailed: () => void;
-}) {
-  const holder = useRef<HTMLDivElement>(null);
-  const [scriptReady, setScriptReady] = useState(false);
-  const publish = useEffectEvent((value: string | null) => {
-    onToken(value ? { value, answer } : null);
-  });
-  const fail = useEffectEvent(() => {
-    onFailed();
-  });
-
-  useEffect(() => {
-    const node = holder.current;
-    if (!node) return;
-    let removed = false;
-    let id: string | null = null;
-
-    const start = () => {
-      const api = turnstileApi();
-      if (removed || id || !api) return;
-      id = api.render(node, {
-        sitekey: widgetSiteKey(siteKey),
-        action,
-        size: "invisible",
-        execution: "execute",
-        callback: (token) => publish(token),
-        "error-callback": () => fail(),
-        "expired-callback": () => {
-          publish(null);
-          if (id) api.execute(id);
-        },
-      });
-      handleRef.current = {
-        execute: () => {
-          if (!id) return false;
-          api.execute(id);
-          return true;
-        },
-        reset: () => {
-          if (id) api.reset(id);
-        },
-      };
-      api.execute(id);
-    };
-
-    start();
-
-    return () => {
-      removed = true;
-      handleRef.current = null;
-      if (id) turnstileApi()?.remove(id);
-    };
-  }, [action, handleRef, scriptReady, siteKey]);
-
-  return (
-    <>
-      <Script
-        src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"
-        strategy="afterInteractive"
-        onLoad={() => setScriptReady(true)}
-        onReady={() => setScriptReady(true)}
-        onError={() => onFailed()}
-      />
-      <div ref={holder} className="absolute size-0 overflow-hidden" aria-hidden />
-    </>
-  );
-}
-
-/** Cloudflare's always-pass key. Staging accepts its token. Production does not. */
-const TURNSTILE_TEST_KEY = "1x00000000000000000000AA";
-
-/** A laptop or a Vercel preview cannot use the production site key. */
-function widgetSiteKey(siteKey: string): string {
-  const host = window.location.hostname;
-  if (host === "localhost" || host === "127.0.0.1" || host.endsWith(".vercel.app")) return TURNSTILE_TEST_KEY;
-  return siteKey;
-}
-
-type TurnstileApi = {
-  render: (
-    element: HTMLElement,
-    options: {
-      sitekey: string;
-      action: string;
-      size: "invisible";
-      execution: "execute";
-      callback: (token: string) => void;
-      "error-callback": () => void;
-      "expired-callback": () => void;
-    },
-  ) => string;
-  execute: (id: string) => void;
-  reset: (id: string) => void;
-  remove: (id: string) => void;
-};
-
-function turnstileApi(): TurnstileApi | undefined {
-  return (window as Window & { turnstile?: TurnstileApi }).turnstile;
-}
 
 const CHECK_FAILED = "We could not confirm that you are a person. Please try once more.";
 

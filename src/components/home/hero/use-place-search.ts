@@ -31,6 +31,10 @@ export function usePlaceSearch(query: string, enabled: boolean, settings: PlaceS
     return session.current;
   }
 
+  function currentSession(): string | null {
+    return session.current;
+  }
+
   function renewSession(): void {
     session.current = null;
   }
@@ -69,6 +73,7 @@ export function usePlaceSearch(query: string, enabled: boolean, settings: PlaceS
   return {
     suggestions: waiting ? [] : visible,
     pending: waiting,
+    currentSession,
     renewSession,
   };
 }

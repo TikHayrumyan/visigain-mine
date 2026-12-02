@@ -223,6 +223,7 @@ export function ScanForm({ variant = "hero", animate = false, search = PLACE_SEA
 
   const [mode, setMode] = useState<Mode>("business");
   const [value, setValue] = useState("");
+  const [picked, setPicked] = useState<{ placeId: string; name: string; session: string } | null>(null);
   const [scope, setScope] = useState<FocusScope>(null);
   const [dismissed, setDismissed] = useState(false);
   const [active, setActive] = useState(0);
@@ -254,16 +255,19 @@ export function ScanForm({ variant = "hero", animate = false, search = PLACE_SEA
   }
 
   function chooseBusiness(business: PlaceSuggestion): void {
+    const session = places.currentSession();
     inputRef.current?.setCustomValidity("");
     setValue(business.name);
     setActive(0);
     inputRef.current?.focus();
     setDismissed(true);
+    setPicked(session ? { placeId: business.placeId, name: business.name, session } : null);
     places.renewSession();
   }
 
   function switchToWebsite(): void {
     inputRef.current?.setCustomValidity("");
+    setPicked(null);
     setMode("website");
     setValue("");
     setActive(0);
@@ -300,7 +304,13 @@ export function ScanForm({ variant = "hero", animate = false, search = PLACE_SEA
       return;
     }
 
-    const params = new URLSearchParams({ [mode]: normalizedValue });
+    if (isBusiness && picked && sameName(picked.name, query)) {
+      const params = new URLSearchParams({ place: picked.placeId, session: picked.session });
+      router.push(`${FREE_SCAN.href}?${params}`);
+      return;
+    }
+
+    const params = new URLSearchParams(isBusiness ? { name: query } : { website: normalizedValue });
 
     router.push(`${FREE_SCAN.href}?${params}`);
   }
@@ -412,10 +422,12 @@ export function ScanForm({ variant = "hero", animate = false, search = PLACE_SEA
               placeholder={demo.text ? "" : placeholder}
               value={value}
               onChange={(event) => {
+                const next = event.currentTarget.value;
                 event.currentTarget.setCustomValidity("");
-                setValue(event.currentTarget.value);
+                setValue(next);
                 setDismissed(false);
                 setActive(0);
+                if (picked && !sameName(picked.name, next)) setPicked(null);
               }}
               onFocus={() => setDismissed(false)}
               onKeyDown={onKeyDown}

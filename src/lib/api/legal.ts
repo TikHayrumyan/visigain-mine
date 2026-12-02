@@ -27,6 +27,55 @@ export type LegalNotice = {
   optOut: string;
 };
 
+const consentLinesSchema = z
+  .object({
+    freeScanConsent: z.string().min(1),
+    marketingConsent: z.string().min(1),
+  })
+  .passthrough();
+
+const opinionSchema = z.object({ gradeOpinionLine: z.string().min(1) }).passthrough();
+
+/** The result-page disclaimer. Null when the line did not load. */
+export async function gradeOpinion(): Promise<string | null> {
+  try {
+    const response = await fetch(`${backendApiOrigin()}/api/v1/legal/lines`, {
+      headers: { accept: "application/json", origin: backendSiteOrigin() },
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+      next: { revalidate: 60 },
+    });
+
+    if (!response.ok) return null;
+
+    const parsed = opinionSchema.safeParse(await response.json());
+
+    return parsed.success ? parsed.data.gradeOpinionLine : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The two free-grade checkboxes, word for word. Null when the lines did not load. */
+export async function gradeConsent(): Promise<{ freeScan: string; marketing: string } | null> {
+  try {
+    const response = await fetch(`${backendApiOrigin()}/api/v1/legal/lines`, {
+      headers: { accept: "application/json", origin: backendSiteOrigin() },
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+      next: { revalidate: 60 },
+    });
+
+    if (!response.ok) return null;
+
+    const parsed = consentLinesSchema.safeParse(await response.json());
+
+    if (!parsed.success) return null;
+
+    return { freeScan: parsed.data.freeScanConsent, marketing: parsed.data.marketingConsent };
+  } catch {
+    return null;
+  }
+}
+
 /** The privacy notice, word for word. A failure leaves the banner off rather than inventing the sentence. */
 export async function liveLegalNotice(): Promise<LegalNotice | null> {
   try {

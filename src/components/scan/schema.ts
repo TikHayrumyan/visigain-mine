@@ -1,63 +1,95 @@
 import { z } from "zod";
-import { BUSINESS_TYPES } from "@/components/home/who-its-for/categories";
+import { gradeCopy } from "@/lib/api/places";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const WEBSITE = /^(?:https?:\/\/)?(?:www\.)?(?:[a-z0-9-]+\.)+[a-z]{2,}(?:\/.*)?$/i;
+const DOMAIN = /^(?:https?:\/\/)?(?:www\.)?(?:[a-z0-9-]+\.)+[a-z]{2,}(?:\/.*)?$/i;
 
-export const SCAN_ERROR = {
-  website: "Enter your website, like yourbusiness.com.",
-  business: "Choose your type of business from the list.",
+export const GRADE_ERROR = {
+  name: "Enter your business name.",
+  address: "Enter the full address.",
+  city: gradeCopy.cityError,
+  state: "Choose a state.",
+  category: "Choose your type of business from the list.",
+  website: gradeCopy.websiteRequired,
   email: "Enter a valid email, like you@yourbusiness.com.",
-  terms: "Agree to the Terms of Service and Privacy Policy.",
+  consent: "Agree to the Terms of Service and Privacy Policy.",
+  form: gradeCopy.unavailable,
 } as const;
 
-export type ScanField = keyof typeof SCAN_ERROR;
+export type GradeField = keyof typeof GRADE_ERROR;
 
-const TYPES = new Set<string>(BUSINESS_TYPES.map((type) => type.name));
+export type GradeValues = {
+  mode: "place" | "fallback";
+  name: string;
+  address: string;
+  city: string;
+  state: string;
+  category: string;
+  website: string;
+  email: string;
+  consent: boolean;
+  marketing: boolean;
+  placeId: string;
+  selection: string;
+  started: string;
+  botToken: string;
+  message: string;
+};
 
-export const scanSchema = z.object({
-  website: z.string().trim().regex(WEBSITE, { error: SCAN_ERROR.website }),
-  city: z.string().trim(),
-  business: z.string().trim().refine((value) => TYPES.has(value), { error: SCAN_ERROR.business }),
-  email: z.string().trim().regex(EMAIL, { error: SCAN_ERROR.email }),
-  terms: z.literal("on", { error: SCAN_ERROR.terms }),
+export type GradeState = {
+  status: "idle" | "invalid" | "refused";
+  errors: Partial<Record<GradeField, string>>;
+  stamp: string | null;
+  needsLocation: boolean;
+};
+
+export const initialGradeState: GradeState = {
+  status: "idle",
+  errors: {},
+  stamp: null,
+  needsLocation: false,
+};
+
+const postedGradeSchema = z.object({
+  mode: z.enum(["place", "fallback"]),
+  name: z.string().trim().min(1).max(200),
+  address: z.string().trim().max(300),
+  city: z.string().trim().max(80),
+  state: z.string().trim().max(8),
+  category: z.string().trim().min(1).max(120),
+  website: z.string().trim().max(200),
+  email: z.string().trim().regex(EMAIL),
+  consent: z.literal(true),
   marketing: z.boolean(),
+  placeId: z.string().trim().max(300),
+  selection: z.string().trim().max(4_000),
+  started: z.string().trim().min(1).max(200),
+  botToken: z.string().max(4_000),
+  message: z.string().max(200),
 });
 
-export type ScanInput = z.infer<typeof scanSchema>;
-
-export interface ScanValues {
-  website: string;
-  city: string;
-  business: string;
-  email: string;
-  terms: boolean;
-  marketing: boolean;
+export function parseGrade(values: GradeValues): GradeValues | null {
+  const parsed = postedGradeSchema.safeParse(values);
+  return parsed.success ? parsed.data : null;
 }
 
-export interface ScanFormState {
-  status: "idle" | "invalid";
-  errors: Partial<Record<ScanField, string>>;
-  values: ScanValues | null;
-}
+/** Client checks before the request. The server repeats them and adds its own. */
+export function gradeIssues(
+  values: GradeValues,
+  categories: readonly string[],
+  states: readonly string[],
+  showLocation: boolean,
+): Partial<Record<GradeField, string>> {
+  const errors: Partial<Record<GradeField, string>> = {};
 
-export const initialScanState: ScanFormState = { status: "idle", errors: {}, values: null };
+  if (!values.name.trim()) errors.name = GRADE_ERROR.name;
+  if (!showLocation && !values.address.trim()) errors.address = GRADE_ERROR.address;
+  if (showLocation && !values.city.trim()) errors.city = GRADE_ERROR.city;
+  if (showLocation && !states.includes(values.state)) errors.state = GRADE_ERROR.state;
+  if (!categories.includes(values.category)) errors.category = GRADE_ERROR.category;
+  if (values.website.trim() && !DOMAIN.test(values.website.trim())) errors.website = GRADE_ERROR.website;
+  if (!EMAIL.test(values.email.trim())) errors.email = GRADE_ERROR.email;
+  if (!values.consent) errors.consent = GRADE_ERROR.consent;
 
-export function fieldIssue(field: ScanField, value: string): string | null {
-  if (field === "terms") {
-    return value === "on" ? null : SCAN_ERROR.terms;
-  }
-  const parsed = scanSchema.shape[field].safeParse(value);
-  if (parsed.success) return null;
-  return parsed.error.issues[0]?.message ?? SCAN_ERROR[field];
-}
-
-/** The host we show on the waiting and result pages. */
-export function websiteHost(value: string): string {
-  return value
-    .trim()
-    .replace(/^https?:\/\//i, "")
-    .replace(/^www\./i, "")
-    .replace(/\/.*$/, "")
-    .toLowerCase();
+  return errors;
 }

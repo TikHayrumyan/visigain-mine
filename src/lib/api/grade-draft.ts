@@ -1,0 +1,33 @@
+import type { PlaceSearchSettings } from "./places";
+import { gradeCopy } from "./places";
+
+export type GradeCopy = { [Key in keyof typeof gradeCopy]: string };
+
+export type SelectedPlace = {
+  placeId: string;
+  selection: string;
+  name: string;
+  address: string;
+  website: string;
+  websiteOptional: boolean;
+};
+
+export type GradeDraft = {
+  stamp: string;
+  categories: readonly string[];
+  states: readonly string[];
+  defaultState: string;
+  bot: { siteKey: string; action: string } | null;
+  addressSearch: boolean;
+  search: PlaceSearchSettings;
+  copy: GradeCopy;
+  place: SelectedPlace | null;
+  name: string;
+  website: string;
+  notice: string | null;
+};
+
+export type GradePage = {
+  draft: GradeDraft | null;
+  unavailable: string;
+};

@@ -45,8 +45,82 @@ export const placeSearchResponseSchema = z
   })
   .passthrough();
 
+const sessionTokenSchema = z.string().regex(/^[A-Za-z0-9_-]{16,64}$/);
+
 /** What the browser sends to our own `/api/v1/places/search`. */
 export const placeSearchRequestSchema = z.object({
   input: z.string().trim().min(1).max(PLACE_SEARCH_DEFAULTS.maxChars),
-  sessionToken: z.string().regex(/^[A-Za-z0-9_-]{16,64}$/),
+  sessionToken: sessionTokenSchema,
 });
+
+/** What the browser sends when it picks one suggestion. */
+export const placePickRequestSchema = z.object({
+  placeId: z.string().trim().min(1),
+  sessionToken: sessionTokenSchema,
+});
+
+const botSchema = z.object({
+  siteKey: z.string().min(1),
+  action: z.string().min(1),
+});
+
+/** `GET /places/form`, minus the search settings the hero already keeps. */
+export const gradeFormSchema = z
+  .object({
+    stamp: z.string().min(1),
+    categories: z.array(z.string().min(1)).min(1),
+    states: z.array(z.string().min(1)).min(1),
+    defaultState: z.string().min(1),
+    bot: botSchema.optional(),
+    search: placeSearchSettingsSchema,
+    addressSearch: z.object({ available: z.boolean() }),
+    words: z.record(z.string(), z.string()),
+  })
+  .passthrough();
+
+export const placeSelectionSchema = z
+  .object({
+    placeId: z.string().min(1),
+    name: z.string(),
+    address: z.string(),
+    website: z.string().nullish(),
+    domain: z.string().nullish(),
+    selection: z.string().min(1),
+  })
+  .passthrough();
+
+export type PlaceSelection = z.infer<typeof placeSelectionSchema>;
+
+export const addressSelectionSchema = z
+  .object({
+    formattedAddress: z.string().min(1),
+    city: z.string().nullable(),
+    state: z.string().nullable(),
+  })
+  .passthrough();
+
+export type AddressSelection = z.infer<typeof addressSelectionSchema>;
+
+export const gradeCopy = {
+  detailsTitle: "Your business details",
+  fieldName: "Business name",
+  fieldAddress: "Address",
+  fieldWebsite: "Website",
+  fieldCategory: "Category",
+  categoryTitle: "Which of these fits your business best?",
+  noWebsite: "Your Google profile has no website. Add it if you have one (optional).",
+  confirmNo: "Not my business, search again",
+  notFound: "We couldn't load that business. Search again, or enter it below.",
+  unavailable: "Business search isn't available right now. Enter your website and city.",
+  cityError: "Please enter your city.",
+  websiteRequired: "We couldn't find a website for this business. Please type it in.",
+  emailLabel: "Your email",
+  button: "Grade my business",
+  working: "Working…",
+  consent: "I agree to the Terms of Service and Privacy Policy",
+  marketing: "Email me visibility tips and Visigain news. Unsubscribe any time.",
+  collect: "What we collect on this form and why:",
+  weekly:
+    "One free grade per website each week. We use your email only to send the grade, unless you check the second box.",
+  checkFailed: "We could not confirm that you are a person. Please try once more.",
+} as const;
