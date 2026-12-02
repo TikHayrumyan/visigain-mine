@@ -2,61 +2,96 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useId, useRef, useState, type FocusEvent, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
+import Script from "next/script";
+import {
+  useActionState,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type FocusEvent,
+  type FormEvent,
+  type KeyboardEvent,
+  type MouseEvent,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import { FREE_SCAN } from "@/config/navigation";
 import { PRIMARY_BUTTON } from "@/components/ui/button-styles";
-import {
-  CATEGORY_MARKET,
-  searchCategories,
-  type BusinessType,
-} from "./categories";
+import { fillTemplate, initialWaitlistState, type CategoryTypeHit, type GoogleCategoryHit } from "@/lib/api/categories";
+import { CATEGORY_MARKET } from "./categories";
+import { requestBusinessType } from "./request-type";
+import { useCategorySearch } from "./use-category-search";
 
-type Hit =
-  | { kind: "type"; type: BusinessType }
-  | { kind: "category"; name: string; type: BusinessType };
+type Hit = { kind: "type"; type: CategoryTypeHit } | { kind: "google"; category: GoogleCategoryHit };
+
+type Picked = { label: string; cardLabel: string };
 
 const PANEL = "absolute top-full z-20 mt-2 w-full border border-line-darken bg-surface shadow-card";
 
+const EMPTY_DETAIL =
+  "We add new business types every month. Leave your email and we’ll let you know when yours is live, or try a broader term like “pet store”.";
+
 /** The business-type search over the marquee: a grouped list, a found card, or a no-match note. */
-export function CategorySearch() {
+export function CategorySearch({
+  noMatch,
+  notify,
+  notifyDone,
+  seeAll,
+  supported,
+  idleCount,
+  bot,
+}: {
+  noMatch: string;
+  notify: string;
+  notifyDone: string;
+  seeAll: string;
+  supported: string;
+  idleCount: string | null;
+  bot: { siteKey: string; action: string } | null;
+}) {
   const listId = useId();
   const fieldRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
   const [value, setValue] = useState("");
-  const [selected, setSelected] = useState<BusinessType | null>(null);
+  const [picked, setPicked] = useState<Picked | null>(null);
   const [active, setActive] = useState(0);
   const [focused, setFocused] = useState(false);
   const [dismissed, setDismissed] = useState(false);
-  const [askingEmail, setAskingEmail] = useState(false);
-  const [notified, setNotified] = useState<string | null>(null);
 
   const query = value.trim();
-  const confirmed = selected && value === selected.name ? selected : null;
-  const found = searchCategories(query);
+  const confirmed = picked && value === picked.label ? picked : null;
+  const { result, pending } = useCategorySearch(query, confirmed === null);
   const hits: Hit[] = [
-    ...found.types.map((type) => ({ kind: "type" as const, type })),
-    ...found.categories.map((category) => ({ kind: "category" as const, name: category.name, type: category.type })),
+    ...(result?.types.map((type) => ({ kind: "type" as const, type })) ?? []),
+    ...(result?.googleCategories.map((category) => ({ kind: "google" as const, category })) ?? []),
   ];
-  const open = focused && !dismissed && query.length > 0 && confirmed === null;
+  const open = focused && !dismissed && confirmed === null && !pending && result !== null;
   const showList = open && hits.length > 0;
-  const showEmpty = query.length > 0 && confirmed === null && hits.length === 0 && focused && !dismissed;
+  const showEmpty = open && result !== null && result.total === 0;
   const highlighted = showList ? Math.min(active, hits.length - 1) : 0;
   const engaged = focused || confirmed !== null || open;
 
-  function choose(type: BusinessType): void {
-    setSelected(type);
-    setValue(type.name);
+  function choose(next: Picked): void {
+    setPicked(next);
+    setValue(next.label);
     setDismissed(true);
-    setAskingEmail(false);
-    setNotified(null);
+  }
+
+  function chooseHit(hit: Hit): void {
+    if (hit.kind === "type") {
+      choose({ label: hit.type.label, cardLabel: hit.type.cardLabel });
+      return;
+    }
+
+    const parent = result?.types.find((type) => type.id === hit.category.typeId);
+    choose({ label: hit.category.typeLabel, cardLabel: parent?.cardLabel ?? "" });
   }
 
   function searchAgain(): void {
-    setSelected(null);
+    setPicked(null);
     setValue("");
     setDismissed(false);
-    setAskingEmail(false);
-    setNotified(null);
   }
 
   useEffect(() => {
@@ -87,7 +122,7 @@ export function CategorySearch() {
     } else if (event.key === "Enter") {
       event.preventDefault();
       const hit = hits[highlighted];
-      if (hit) choose(hit.type);
+      if (hit) chooseHit(hit);
     }
   }
 
@@ -123,11 +158,9 @@ export function CategorySearch() {
             value={value}
             onChange={(event) => {
               setValue(event.currentTarget.value);
-              setSelected(null);
+              setPicked(null);
               setDismissed(false);
               setActive(0);
-              setAskingEmail(false);
-              setNotified(null);
             }}
             onFocus={() => {
               setFocused(true);
@@ -145,14 +178,14 @@ export function CategorySearch() {
           <CheckIcon className="size-5 shrink-0 text-green" />
         ) : query ? (
           <span className="shrink-0 text-body-s text-muted max-lg:sr-only" role="status">
-            {matchLabel(hits.length)}
+            {matchLabel(pending || !result ? null : result.total)}
           </span>
         ) : (
-          <span className="hidden shrink-0 text-body-s text-muted lg:inline">638 categories</span>
+          <IdleCount count={idleCount} />
         )}
       </form>
 
-      {showList && (
+      {showList && result && (
         <div
           onMouseDown={(event) => event.preventDefault()}
           className={`${PANEL} rounded-[20px] p-2 lg:rounded-panel-sm`}
@@ -164,33 +197,35 @@ export function CategorySearch() {
             aria-label="Business types and Google categories"
             className="max-h-[min(24rem,calc(100dvh-8rem))] overflow-y-auto overscroll-contain"
           >
-            {found.types.length > 0 && (
+            {result.types.length > 0 && (
               <Group label="Business types">
-                {found.types.map((type, index) => (
+                {result.types.map((type, index) => (
                   <Option
-                    key={type.name}
+                    key={type.id}
                     id={`${listId}-${index}`}
-                    name={type.name}
-                    detail={`${type.group} · ${categoryCount(type.categories.length)}`}
+                    name={type.label}
+                    detail={`${type.cardLabel} · ${categoryCount(type.googleCategoryCount)}`}
+                    badge={type.supported ? supported : null}
                     selected={index === highlighted}
-                    onSelect={() => choose(type)}
+                    onSelect={() => choose({ label: type.label, cardLabel: type.cardLabel })}
                     onHighlight={() => setActive(index)}
                   />
                 ))}
               </Group>
             )}
-            {found.categories.length > 0 && (
+            {result.googleCategories.length > 0 && (
               <Group label="Google categories">
-                {found.categories.map((category, index) => {
-                  const optionIndex = found.types.length + index;
+                {result.googleCategories.map((category, index) => {
+                  const optionIndex = result.types.length + index;
                   return (
                     <Option
-                      key={`${category.type.name}-${category.name}`}
+                      key={category.id}
                       id={`${listId}-${optionIndex}`}
-                      name={category.name}
-                      detail={`Included in ${category.type.name}`}
+                      name={category.label}
+                      detail={`Included in ${category.typeLabel}`}
+                      badge={category.supported ? supported : null}
                       selected={optionIndex === highlighted}
-                      onSelect={() => choose(category.type)}
+                      onSelect={() => chooseHit({ kind: "google", category })}
                       onHighlight={() => setActive(optionIndex)}
                     />
                   );
@@ -208,25 +243,23 @@ export function CategorySearch() {
               <CheckIcon className="size-5" />
             </span>
             <span className="min-w-0">
-              <span className="block font-display text-title-s text-fg">Yes, we grade {confirmed.name.toLowerCase()}</span>
+              <span className="block font-display text-title-s text-fg">
+                Yes, we grade {confirmed.label.toLowerCase()}
+              </span>
               <span className="mt-0.5 block text-body-s text-muted">
-                {confirmed.group} · {CATEGORY_MARKET}
+                {confirmed.cardLabel ? `${confirmed.cardLabel} · ${CATEGORY_MARKET}` : CATEGORY_MARKET}
               </span>
             </span>
           </div>
-          <p className="text-body-m text-muted">Your Visibility Grade covers these Google categories:</p>
-          <ul className="flex flex-wrap gap-2">
-            {confirmed.categories.map((name) => (
-              <li key={name} className="rounded-pill border border-line-darken px-3 py-1.5 text-body-s text-fg">
-                {name}
-              </li>
-            ))}
-          </ul>
           <div className="flex flex-col items-stretch gap-3 lg:flex-row lg:items-center">
             <Link href={FREE_SCAN.href} className={`${PRIMARY_BUTTON} h-12 w-full px-6 lg:w-auto`}>
               {FREE_SCAN.label}
             </Link>
-            <button type="button" onClick={searchAgain} className="text-center text-label-m text-muted hover:text-fg lg:text-left">
+            <button
+              type="button"
+              onClick={searchAgain}
+              className="text-center text-label-m text-muted hover:text-fg lg:text-left"
+            >
               Not your business? Search again
             </button>
           </div>
@@ -238,31 +271,19 @@ export function CategorySearch() {
           onMouseDown={keepFieldFocus}
           className={`${PANEL} flex flex-col gap-2 rounded-[20px] p-5 lg:rounded-panel-sm lg:p-6`}
         >
-          <p className="font-display text-title-s text-fg">We don’t cover “{query}” yet</p>
-          <p className="text-body-m text-muted">
-            We add new business types every month. Leave your email and we’ll let you know when yours is live, or try a
-            broader term like “pet store”.
-          </p>
+          <p className="font-display text-title-s text-fg">{fillTemplate(noMatch, { query })}</p>
+          <p className="text-body-m text-muted">{EMPTY_DETAIL}</p>
           <div className="flex flex-col items-stretch gap-3 pt-2 lg:flex-row lg:items-center">
-            <NotifyForm
-              query={query}
-              asking={askingEmail}
-              notified={notified}
-              onAsk={() => setAskingEmail(true)}
-              onNotified={(email) => {
-                fieldRef.current?.focus();
-                setNotified(email);
-              }}
-            />
+            <NotifyForm key={query} query={query} notify={notify} notifyDone={notifyDone} bot={bot} />
             <button
               type="button"
               onClick={() => {
                 searchAgain();
                 document.getElementById("who-its-for-groups")?.scrollIntoView({ block: "center" });
               }}
-              className="text-center text-label-m text-muted hover:text-fg lg:text-left"
+              className="hidden text-center text-label-m text-muted hover:text-fg lg:text-left"
             >
-              See all 180+ business types
+              {seeAll}
             </button>
           </div>
         </div>
@@ -278,7 +299,6 @@ function keepFieldFocus(event: MouseEvent<HTMLDivElement>): void {
   event.preventDefault();
 }
 
-/** Enough to reject a bare word or `a@`. The page has no mail endpoint, so this only gates the confirmation. */
 function emailError(value: string): string {
   const email = value.trim();
   if (!email) return "Please enter your email.";
@@ -286,8 +306,14 @@ function emailError(value: string): string {
   return "";
 }
 
-function matchLabel(count: number): string {
-  if (count === 0) return "No matches";
+function IdleCount({ count }: { count: string | null }) {
+  if (count) return <span className="hidden shrink-0 text-body-s text-muted lg:inline">{count}</span>;
+
+  return <span aria-hidden className="hidden h-4 w-28 shrink-0 animate-pulse rounded-pill bg-line lg:inline-block" />;
+}
+
+function matchLabel(count: number | null): string {
+  if (count === null) return "";
   if (count === 1) return "1 match";
   return `${count} matches`;
 }
@@ -311,6 +337,7 @@ function Option({
   id,
   name,
   detail,
+  badge,
   selected,
   onSelect,
   onHighlight,
@@ -318,6 +345,7 @@ function Option({
   id: string;
   name: string;
   detail: string;
+  badge: string | null;
   selected: boolean;
   onSelect: () => void;
   onHighlight: () => void;
@@ -338,82 +366,230 @@ function Option({
           <span className="block text-label-l text-fg">{name}</span>
           <span className="mt-0.5 block text-body-s text-muted">{detail}</span>
         </span>
-        <span className="flex shrink-0 items-center gap-1 rounded-pill bg-chip-ok py-1 pr-2.5 pl-2 text-label-s text-fg">
-          <CheckIcon className="size-3.5 text-ok" />
-          Supported
-        </span>
+        {badge ? (
+          <span className="flex shrink-0 items-center gap-1 rounded-pill bg-chip-ok py-1 pr-2.5 pl-2 text-label-s text-fg">
+            <CheckIcon className="size-3.5 text-ok" />
+            {badge}
+          </span>
+        ) : null}
       </button>
     </li>
   );
 }
 
+type TurnstileHandle = { execute: () => boolean; reset: () => void };
+
 function NotifyForm({
   query,
-  asking,
-  notified,
-  onAsk,
-  onNotified,
+  notify,
+  notifyDone,
+  bot,
 }: {
   query: string;
-  asking: boolean;
-  notified: string | null;
-  onAsk: () => void;
-  onNotified: (email: string) => void;
+  notify: string;
+  notifyDone: string;
+  bot: { siteKey: string; action: string } | null;
 }) {
-  if (notified) {
-    return <p className="text-body-m text-fg">We’ll email {notified} when we cover “{query}”.</p>;
+  const [state, action, pending] = useActionState(requestBusinessType, initialWaitlistState);
+  const [asking, setAsking] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
+  const turnstileRef = useRef<TurnstileHandle>(null);
+
+  useEffect(() => {
+    if (state.status !== "refused" && state.status !== "invalid") return;
+    const input = formRef.current?.elements.namedItem("botToken");
+    if (input instanceof HTMLInputElement) input.value = "";
+    turnstileRef.current?.reset();
+  }, [state]);
+
+  if (state.status === "done") {
+    return <p className="text-body-m text-fg">{fillTemplate(notifyDone, { email: state.email, query })}</p>;
   }
 
   if (!asking) {
     return (
       <button
         type="button"
-        onClick={onAsk}
+        onClick={() => setAsking(true)}
         className="inline-flex h-12 w-full items-center justify-center rounded-button border border-line-darken bg-surface px-6 text-body-l text-fg lg:w-auto"
       >
-        Notify me when it’s live
+        {notify}
       </button>
     );
   }
 
   return (
     <form
-      className="flex w-full flex-col gap-2 lg:w-auto lg:flex-row"
+      ref={formRef}
+      action={action}
       noValidate
-      onSubmit={(event) => {
-        event.preventDefault();
-        const input = event.currentTarget.elements.namedItem("email");
-        if (!(input instanceof HTMLInputElement)) return;
-        const email = input.value.trim();
-        input.setCustomValidity(emailError(email));
-        if (!input.reportValidity()) return;
-        onNotified(email);
-      }}
+      className="flex w-full flex-col gap-2 lg:w-auto lg:flex-row lg:flex-wrap"
+      onSubmit={(event) => submitNotify(event, turnstileRef)}
     >
+      <input type="hidden" name="query" value={query} />
+      <input type="hidden" name="botToken" defaultValue="" />
+      {bot ? (
+        <InvisibleTurnstile siteKey={bot.siteKey} action={bot.action} formRef={formRef} handleRef={turnstileRef} />
+      ) : null}
       <input
         name="email"
         type="email"
         autoComplete="email"
         placeholder="Email address"
         aria-label="Email address"
+        aria-invalid={state.status === "invalid" || undefined}
         autoFocus
         onChange={(event) => event.currentTarget.setCustomValidity("")}
         className="h-12 w-full rounded-pill border border-line-darken bg-surface px-4 text-base text-fg outline-none placeholder:text-faint focus:border-green lg:w-56 lg:text-body-l"
       />
       <button
         type="submit"
-        className="inline-flex h-12 w-full items-center justify-center rounded-button border border-line-darken bg-surface px-6 text-body-l text-fg lg:w-auto"
+        disabled={pending}
+        className="inline-flex h-12 w-full items-center justify-center rounded-button border border-line-darken bg-surface px-6 text-body-l text-fg disabled:cursor-default lg:w-auto"
       >
-        Notify me when it’s live
+        {notify}
       </button>
+      {state.status === "invalid" || state.status === "refused" ? (
+        <p className="text-body-s text-grade-f lg:basis-full">{state.message}</p>
+      ) : null}
     </form>
   );
+}
+
+/** The check runs in the background. Nothing is drawn. A fresh token is taken on each submit. */
+function InvisibleTurnstile({
+  siteKey,
+  action,
+  formRef,
+  handleRef,
+}: {
+  siteKey: string;
+  action: string;
+  formRef: RefObject<HTMLFormElement | null>;
+  handleRef: RefObject<TurnstileHandle | null>;
+}) {
+  const holder = useRef<HTMLDivElement>(null);
+  const widgetId = useRef<string | null>(null);
+  const queued = useRef(false);
+  const mount = useRef<() => void>(() => {});
+
+  useEffect(() => {
+    const node = holder.current;
+    let removed = false;
+
+    mount.current = () => {
+      const api = turnstileApi();
+      if (!api || !node || widgetId.current || removed) return;
+      widgetId.current = api.render(node, {
+        sitekey: siteKey,
+        action,
+        size: "invisible",
+        callback: (token) => {
+          const input = formRef.current?.elements.namedItem("botToken");
+          if (input instanceof HTMLInputElement) input.value = token;
+          formRef.current?.requestSubmit();
+        },
+        "error-callback": () => {
+          const form = formRef.current;
+          const input = form?.elements.namedItem("botToken");
+          if (input instanceof HTMLInputElement) input.value = "";
+          if (form) form.dataset.turnstileFailed = "1";
+          form?.requestSubmit();
+        },
+      });
+      if (queued.current) {
+        queued.current = false;
+        api.execute(widgetId.current);
+      }
+    };
+
+    handleRef.current = {
+      execute: () => {
+        const id = widgetId.current;
+        const api = turnstileApi();
+        if (!id || !api) {
+          queued.current = true;
+          return false;
+        }
+        api.execute(id);
+        return true;
+      },
+      reset: () => {
+        const id = widgetId.current;
+        if (id) turnstileApi()?.reset(id);
+      },
+    };
+
+    mount.current();
+
+    return () => {
+      removed = true;
+      handleRef.current = null;
+      const id = widgetId.current;
+      if (id) turnstileApi()?.remove(id);
+      widgetId.current = null;
+    };
+  }, [action, formRef, handleRef, siteKey]);
+
+  return (
+    <>
+      <Script
+        src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"
+        strategy="afterInteractive"
+        onLoad={() => mount.current()}
+      />
+      <div ref={holder} className="absolute size-0 overflow-hidden" aria-hidden />
+    </>
+  );
+}
+
+type TurnstileApi = {
+  render: (
+    element: HTMLElement,
+    options: {
+      sitekey: string;
+      action: string;
+      size: "invisible";
+      callback: (token: string) => void;
+      "error-callback": () => void;
+    },
+  ) => string;
+  execute: (id: string) => void;
+  reset: (id: string) => void;
+  remove: (id: string) => void;
+};
+
+function turnstileApi(): TurnstileApi | undefined {
+  return (window as Window & { turnstile?: TurnstileApi }).turnstile;
+}
+
+function submitNotify(event: FormEvent<HTMLFormElement>, turnstileRef: RefObject<TurnstileHandle | null>): void {
+  const email = event.currentTarget.elements.namedItem("email");
+  const token = event.currentTarget.elements.namedItem("botToken");
+  if (!(email instanceof HTMLInputElement) || !(token instanceof HTMLInputElement)) return;
+  email.setCustomValidity(emailError(email.value));
+  if (!email.reportValidity()) {
+    event.preventDefault();
+    return;
+  }
+  if (token.value || event.currentTarget.dataset.turnstileFailed || !turnstileRef.current) {
+    delete event.currentTarget.dataset.turnstileFailed;
+    return;
+  }
+  event.preventDefault();
+  turnstileRef.current.execute();
 }
 
 function CheckIcon({ className }: { className: string }) {
   return (
     <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" className={className}>
-      <path d="M13.3 4 6 11.3 2.7 8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+      <path
+        d="M13.3 4 6 11.3 2.7 8"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </svg>
   );
 }

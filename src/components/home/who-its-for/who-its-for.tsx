@@ -2,8 +2,9 @@
 
 import { motion, useReducedMotion } from "motion/react";
 import Image from "next/image";
+import type { WhoItsForContent } from "@/lib/api/categories";
 import { Marquee } from "@/components/ui/marquee";
-import { BUSINESS_GROUPS, CATEGORY_ROWS } from "./categories";
+import { BUSINESS_GROUPS } from "./categories";
 import { CategorySearch } from "./category-search";
 
 /** Each tile fades and rises 40px; the next starts 0.08s later (the page timeline's 6.5–10.6s window). */
@@ -11,7 +12,7 @@ const TILE_RISE = 0.8;
 const TILE_STAGGER = 0.08;
 
 /** Four groups, then the business types running in three rows with a search pill over the middle. */
-export function WhoItsFor() {
+export function WhoItsFor({ content }: { content: WhoItsForContent }) {
   const reduceMotion = useReducedMotion();
 
   return (
@@ -20,13 +21,10 @@ export function WhoItsFor() {
         <div className="flex flex-col gap-4">
           <p className="font-display text-title-s text-muted">Who it’s for</p>
           <h2 id="who-its-for-title" className="font-display text-headline-m text-fg lg:w-130 lg:text-headline-l">
-            Built for 180+ kinds of local businesses
+            {content.heading}
           </h2>
         </div>
-        <p className="text-body-l text-muted lg:w-124 lg:py-2">
-          From med spas and law firms to plumbers, cafes and dance studios. We cover 600+ Google business categories, so
-          if you’re on Google Maps, we can grade you.
-        </p>
+        <p className="text-body-l text-muted lg:w-124 lg:py-2">{content.sub}</p>
       </div>
 
       <div className="mt-7 flex flex-col gap-3 lg:mt-12 lg:gap-8">
@@ -66,27 +64,59 @@ export function WhoItsFor() {
 
         <div className="relative h-48">
           <div className="flex h-full flex-col justify-center gap-3">
-            {CATEGORY_ROWS.map((row, index) => (
-              <Marquee key={row[0]} reverse={index === 1} pauseOnHover>
-                {row.map((name) => (
-                  <span
-                    key={name}
-                    className="rounded-pill border border-line-darken bg-surface px-4 py-2.5 text-body-m whitespace-nowrap text-fg"
-                  >
-                    {name}
-                  </span>
-                ))}
-              </Marquee>
-            ))}
+            {content.rows ? (
+              content.rows.map((row, index) => (
+                <Marquee key={index} reverse={index === 1} pauseOnHover>
+                  {row.map((name) => (
+                    <span
+                      key={name}
+                      className="rounded-pill border border-line-darken bg-surface px-4 py-2.5 text-body-m whitespace-nowrap text-fg"
+                    >
+                      {name}
+                    </span>
+                  ))}
+                </Marquee>
+              ))
+            ) : (
+              <ChipSkeletons />
+            )}
           </div>
           <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-20 bg-linear-to-r from-bg to-transparent lg:w-60" />
           <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-20 bg-linear-to-l from-bg to-transparent lg:w-60" />
-          <div
-            className="pointer-events-none absolute top-5 left-1/2 z-10 h-30 w-[calc(100%-2.5rem)] -translate-x-1/2 bg-[radial-gradient(ellipse_at_center,var(--color-bg)_35%,transparent_70%)] lg:h-37.5 lg:w-190"
+          <div className="pointer-events-none absolute top-5 left-1/2 z-10 h-30 w-[calc(100%-2.5rem)] -translate-x-1/2 bg-[radial-gradient(ellipse_at_center,var(--color-bg)_35%,transparent_70%)] lg:h-37.5 lg:w-190" />
+          <CategorySearch
+            noMatch={content.noMatch}
+            notify={content.notify}
+            notifyDone={content.notifyDone}
+            seeAll={content.seeAll}
+            supported={content.supported}
+            idleCount={content.idleCount}
+            bot={content.bot}
           />
-          <CategorySearch />
         </div>
       </div>
     </section>
+  );
+}
+
+const SKELETON_ROWS = [
+  ["w-28", "w-36", "w-24", "w-40", "w-32", "w-28", "w-44", "w-24"],
+  ["w-32", "w-24", "w-40", "w-28", "w-36", "w-24", "w-32", "w-40"],
+  ["w-24", "w-40", "w-28", "w-36", "w-32", "w-44", "w-28", "w-36"],
+] as const;
+
+/** Shown in place of the three chip rows when the catalog did not load. */
+function ChipSkeletons() {
+  return (
+    <div role="status" className="flex flex-col gap-3">
+      <span className="sr-only">Loading business types</span>
+      {SKELETON_ROWS.map((row, index) => (
+        <div key={index} aria-hidden className="flex gap-3 overflow-hidden">
+          {row.map((width, pill) => (
+            <span key={pill} className={`h-10 shrink-0 animate-pulse rounded-pill bg-line ${width}`} />
+          ))}
+        </div>
+      ))}
+    </div>
   );
 }

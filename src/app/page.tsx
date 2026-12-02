@@ -8,20 +8,21 @@ import { HowItWorks } from "@/components/home/how-it-works/how-it-works";
 import { PLANS, withApiPrices } from "@/components/home/plans/catalog";
 import { Plans } from "@/components/home/plans/plans";
 import { livePricing } from "@/lib/api/pricing";
+import { whoItsForContent } from "@/lib/api/who-its-for";
 import { Faq } from "@/components/home/faq/faq";
 import { Cta } from "@/components/home/cta/cta";
 import { WhoItsFor } from "@/components/home/who-its-for/who-its-for";
 import { YouVsTop } from "@/components/home/you-vs-top/you-vs-top";
 
 export default async function HomePage() {
-  const [search, pricing] = await Promise.all([placeSearchSettings(), livePricing()]);
+  const [search, pricing, audience] = await Promise.all([placeSearchSettings(), livePricing(), whoItsForContent()]);
 
   return (
     <>
       <Hero search={search} />
       <ReviewRatings />
       <YouVsTop />
-      <WhoItsFor />
+      <WhoItsFor content={audience} />
       <AiVisibility />
       <KeyFeatures />
       <Testimonials />
