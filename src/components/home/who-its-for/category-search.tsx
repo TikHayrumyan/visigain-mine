@@ -6,6 +6,7 @@ import Script from "next/script";
 import {
   useActionState,
   useEffect,
+  useEffectEvent,
   useId,
   useRef,
   useState,
@@ -18,7 +19,13 @@ import {
 } from "react";
 import { FREE_SCAN } from "@/config/navigation";
 import { PRIMARY_BUTTON } from "@/components/ui/button-styles";
-import { fillTemplate, initialWaitlistState, type CategoryTypeHit, type GoogleCategoryHit } from "@/lib/api/categories";
+import {
+  fillTemplate,
+  initialWaitlistState,
+  type CategoryTypeHit,
+  type GoogleCategoryHit,
+  type WaitlistState,
+} from "@/lib/api/categories";
 import { CATEGORY_MARKET } from "./categories";
 import { requestBusinessType } from "./request-type";
 import { useCategorySearch } from "./use-category-search";
@@ -92,6 +99,7 @@ export function CategorySearch({
     setPicked(null);
     setValue("");
     setDismissed(false);
+    fieldRef.current?.focus();
   }
 
   useEffect(() => {
@@ -109,6 +117,11 @@ export function CategorySearch({
     if (event.key === "Escape") {
       event.preventDefault();
       setDismissed(true);
+      return;
+    }
+    if ((event.key === "ArrowDown" || event.key === "ArrowUp") && !showList && confirmed === null) {
+      event.preventDefault();
+      setDismissed(false);
       return;
     }
     if (!showList) return;
@@ -392,13 +405,30 @@ function NotifyForm({
 }) {
   const [state, action, pending] = useActionState(requestBusinessType, initialWaitlistState);
   const [asking, setAsking] = useState(false);
-  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  const [issued, setIssued] = useState<IssuedToken | null>(null);
+  const [checkFailed, setCheckFailed] = useState(false);
+  const [widgetKey, setWidgetKey] = useState(0);
   const turnstileRef = useRef<TurnstileHandle>(null);
   const needsTurnstile = bot !== null;
+  const turnstileToken = !checkFailed && issued?.answer === state ? issued.value : null;
+
+  function retryCheck(): void {
+    setCheckFailed(false);
+    setIssued(null);
+    setWidgetKey((key) => key + 1);
+  }
+
+  function retryOrSubmit(event: FormEvent<HTMLFormElement>): void {
+    if (checkFailed) {
+      event.preventDefault();
+      retryCheck();
+      return;
+    }
+    submitNotify(event);
+  }
 
   useEffect(() => {
     if (state.status !== "refused" && state.status !== "invalid") return;
-    setTurnstileToken(null);
     turnstileRef.current?.reset();
     turnstileRef.current?.execute();
   }, [state]);
@@ -424,16 +454,25 @@ function NotifyForm({
       action={action}
       noValidate
       className="flex w-full flex-col gap-2 lg:w-auto lg:flex-row lg:flex-wrap"
-      onSubmit={submitNotify}
+      onSubmit={retryOrSubmit}
     >
       <input type="hidden" name="query" value={query} />
-      <input type="hidden" name="botToken" value={turnstileToken ?? ""} />
+      {bot ? <input type="hidden" name="botToken" value={turnstileToken ?? ""} /> : null}
       {bot ? (
         <InvisibleTurnstile
+          key={widgetKey}
           siteKey={bot.siteKey}
           action={bot.action}
+          answer={state}
           handleRef={turnstileRef}
-          onToken={setTurnstileToken}
+          onToken={(next) => {
+            setCheckFailed(false);
+            setIssued(next);
+          }}
+          onFailed={() => {
+            setIssued(null);
+            setCheckFailed(true);
+          }}
         />
       ) : null}
       <input
@@ -449,11 +488,12 @@ function NotifyForm({
       />
       <button
         type="submit"
-        disabled={pending || (needsTurnstile && turnstileToken === null)}
+        disabled={pending || (needsTurnstile && !checkFailed && turnstileToken === null)}
         className="inline-flex h-12 w-full items-center justify-center rounded-button border border-line-darken bg-surface px-6 text-body-l text-fg disabled:cursor-default lg:w-auto"
       >
         {notify}
       </button>
+      {checkFailed ? <p className="text-body-s text-grade-f lg:basis-full">{CHECK_FAILED}</p> : null}
       {state.status === "invalid" || state.status === "refused" ? (
         <p className="text-body-s text-grade-f lg:basis-full">{state.message}</p>
       ) : null}
@@ -465,79 +505,83 @@ function NotifyForm({
  * The check runs in the background. Nothing is drawn. A token is taken when the form opens,
  * and again after every answer, because each token works once.
  */
+type IssuedToken = { value: string; answer: WaitlistState };
+
 function InvisibleTurnstile({
   siteKey,
   action,
+  answer,
   handleRef,
   onToken,
+  onFailed,
 }: {
   siteKey: string;
   action: string;
+  answer: WaitlistState;
   handleRef: RefObject<TurnstileHandle | null>;
-  onToken: (token: string | null) => void;
+  onToken: (issued: IssuedToken | null) => void;
+  onFailed: () => void;
 }) {
   const holder = useRef<HTMLDivElement>(null);
-  const widgetId = useRef<string | null>(null);
-  const mount = useRef<() => void>(() => {});
+  const [scriptReady, setScriptReady] = useState(false);
+  const publish = useEffectEvent((value: string | null) => {
+    onToken(value ? { value, answer } : null);
+  });
+  const fail = useEffectEvent(() => {
+    onFailed();
+  });
 
   useEffect(() => {
     const node = holder.current;
+    if (!node) return;
     let removed = false;
+    let id: string | null = null;
 
-    const writeToken = (token: string | null) => {
-      onToken(token);
-    };
-
-    mount.current = () => {
+    const start = () => {
       const api = turnstileApi();
-      if (!api || !node || widgetId.current || removed) return;
-      widgetId.current = api.render(node, {
+      if (removed || id || !api) return;
+      id = api.render(node, {
         sitekey: widgetSiteKey(siteKey),
         action,
         size: "invisible",
         execution: "execute",
-        callback: (token) => writeToken(token),
-        "error-callback": () => writeToken(null),
+        callback: (token) => publish(token),
+        "error-callback": () => fail(),
         "expired-callback": () => {
-          writeToken(null);
-          const id = widgetId.current;
+          publish(null);
           if (id) api.execute(id);
         },
       });
-      api.execute(widgetId.current);
+      handleRef.current = {
+        execute: () => {
+          if (!id) return false;
+          api.execute(id);
+          return true;
+        },
+        reset: () => {
+          if (id) api.reset(id);
+        },
+      };
+      api.execute(id);
     };
 
-    handleRef.current = {
-      execute: () => {
-        const id = widgetId.current;
-        const api = turnstileApi();
-        if (!id || !api) return false;
-        api.execute(id);
-        return true;
-      },
-      reset: () => {
-        const id = widgetId.current;
-        if (id) turnstileApi()?.reset(id);
-      },
-    };
-
-    mount.current();
+    start();
 
     return () => {
       removed = true;
       handleRef.current = null;
-      const id = widgetId.current;
       if (id) turnstileApi()?.remove(id);
-      widgetId.current = null;
     };
-  }, [action, handleRef, onToken, siteKey]);
+  }, [action, handleRef, scriptReady, siteKey]);
 
   return (
     <>
       <Script
         src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"
         strategy="afterInteractive"
-        onLoad={() => mount.current()}
+        onLoad={() => setScriptReady(true)}
+        onReady={() => setScriptReady(true)}
+        onError={() => onFailed()}
       />
       <div ref={holder} className="absolute size-0 overflow-hidden" aria-hidden />
     </>
@@ -576,12 +620,18 @@ function turnstileApi(): TurnstileApi | undefined {
   return (window as Window & { turnstile?: TurnstileApi }).turnstile;
 }
 
+const CHECK_FAILED = "We could not confirm that you are a person. Please try once more.";
+
 function submitNotify(event: FormEvent<HTMLFormElement>): void {
   const email = event.currentTarget.elements.namedItem("email");
-  const token = event.currentTarget.elements.namedItem("botToken");
-  if (!(email instanceof HTMLInputElement) || !(token instanceof HTMLInputElement)) return;
+  if (!(email instanceof HTMLInputElement)) return;
   email.setCustomValidity(emailError(email.value));
-  if (!email.reportValidity() || !token.value) event.preventDefault();
+  if (!email.reportValidity()) {
+    event.preventDefault();
+    return;
+  }
+  const token = event.currentTarget.elements.namedItem("botToken");
+  if (token instanceof HTMLInputElement && !token.value) event.preventDefault();
 }
 
 function CheckIcon({ className }: { className: string }) {
