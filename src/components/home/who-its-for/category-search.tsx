@@ -392,14 +392,15 @@ function NotifyForm({
 }) {
   const [state, action, pending] = useActionState(requestBusinessType, initialWaitlistState);
   const [asking, setAsking] = useState(false);
-  const formRef = useRef<HTMLFormElement>(null);
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
   const turnstileRef = useRef<TurnstileHandle>(null);
+  const needsTurnstile = bot !== null;
 
   useEffect(() => {
     if (state.status !== "refused" && state.status !== "invalid") return;
-    const input = formRef.current?.elements.namedItem("botToken");
-    if (input instanceof HTMLInputElement) input.value = "";
+    setTurnstileToken(null);
     turnstileRef.current?.reset();
+    turnstileRef.current?.execute();
   }, [state]);
 
   if (state.status === "done") {
@@ -420,16 +421,20 @@ function NotifyForm({
 
   return (
     <form
-      ref={formRef}
       action={action}
       noValidate
       className="flex w-full flex-col gap-2 lg:w-auto lg:flex-row lg:flex-wrap"
-      onSubmit={(event) => submitNotify(event, turnstileRef)}
+      onSubmit={submitNotify}
     >
       <input type="hidden" name="query" value={query} />
-      <input type="hidden" name="botToken" defaultValue="" />
+      <input type="hidden" name="botToken" value={turnstileToken ?? ""} />
       {bot ? (
-        <InvisibleTurnstile siteKey={bot.siteKey} action={bot.action} formRef={formRef} handleRef={turnstileRef} />
+        <InvisibleTurnstile
+          siteKey={bot.siteKey}
+          action={bot.action}
+          handleRef={turnstileRef}
+          onToken={setTurnstileToken}
+        />
       ) : null}
       <input
         name="email"
@@ -444,7 +449,7 @@ function NotifyForm({
       />
       <button
         type="submit"
-        disabled={pending}
+        disabled={pending || (needsTurnstile && turnstileToken === null)}
         className="inline-flex h-12 w-full items-center justify-center rounded-button border border-line-darken bg-surface px-6 text-body-l text-fg disabled:cursor-default lg:w-auto"
       >
         {notify}
@@ -456,61 +461,57 @@ function NotifyForm({
   );
 }
 
-/** The check runs in the background. Nothing is drawn. A fresh token is taken on each submit. */
+/**
+ * The check runs in the background. Nothing is drawn. A token is taken when the form opens,
+ * and again after every answer, because each token works once.
+ */
 function InvisibleTurnstile({
   siteKey,
   action,
-  formRef,
   handleRef,
+  onToken,
 }: {
   siteKey: string;
   action: string;
-  formRef: RefObject<HTMLFormElement | null>;
   handleRef: RefObject<TurnstileHandle | null>;
+  onToken: (token: string | null) => void;
 }) {
   const holder = useRef<HTMLDivElement>(null);
   const widgetId = useRef<string | null>(null);
-  const queued = useRef(false);
   const mount = useRef<() => void>(() => {});
 
   useEffect(() => {
     const node = holder.current;
     let removed = false;
 
+    const writeToken = (token: string | null) => {
+      onToken(token);
+    };
+
     mount.current = () => {
       const api = turnstileApi();
       if (!api || !node || widgetId.current || removed) return;
       widgetId.current = api.render(node, {
-        sitekey: siteKey,
+        sitekey: widgetSiteKey(siteKey),
         action,
         size: "invisible",
-        callback: (token) => {
-          const input = formRef.current?.elements.namedItem("botToken");
-          if (input instanceof HTMLInputElement) input.value = token;
-          formRef.current?.requestSubmit();
-        },
-        "error-callback": () => {
-          const form = formRef.current;
-          const input = form?.elements.namedItem("botToken");
-          if (input instanceof HTMLInputElement) input.value = "";
-          if (form) form.dataset.turnstileFailed = "1";
-          form?.requestSubmit();
+        execution: "execute",
+        callback: (token) => writeToken(token),
+        "error-callback": () => writeToken(null),
+        "expired-callback": () => {
+          writeToken(null);
+          const id = widgetId.current;
+          if (id) api.execute(id);
         },
       });
-      if (queued.current) {
-        queued.current = false;
-        api.execute(widgetId.current);
-      }
+      api.execute(widgetId.current);
     };
 
     handleRef.current = {
       execute: () => {
         const id = widgetId.current;
         const api = turnstileApi();
-        if (!id || !api) {
-          queued.current = true;
-          return false;
-        }
+        if (!id || !api) return false;
         api.execute(id);
         return true;
       },
@@ -529,7 +530,7 @@ function InvisibleTurnstile({
       if (id) turnstileApi()?.remove(id);
       widgetId.current = null;
     };
-  }, [action, formRef, handleRef, siteKey]);
+  }, [action, handleRef, onToken, siteKey]);
 
   return (
     <>
@@ -543,6 +544,16 @@ function InvisibleTurnstile({
   );
 }
 
+/** Cloudflare's always-pass key. Staging accepts its token. Production does not. */
+const TURNSTILE_TEST_KEY = "1x00000000000000000000AA";
+
+/** A laptop or a Vercel preview cannot use the production site key. */
+function widgetSiteKey(siteKey: string): string {
+  const host = window.location.hostname;
+  if (host === "localhost" || host === "127.0.0.1" || host.endsWith(".vercel.app")) return TURNSTILE_TEST_KEY;
+  return siteKey;
+}
+
 type TurnstileApi = {
   render: (
     element: HTMLElement,
@@ -550,8 +561,10 @@ type TurnstileApi = {
       sitekey: string;
       action: string;
       size: "invisible";
+      execution: "execute";
       callback: (token: string) => void;
       "error-callback": () => void;
+      "expired-callback": () => void;
     },
   ) => string;
   execute: (id: string) => void;
@@ -563,21 +576,12 @@ function turnstileApi(): TurnstileApi | undefined {
   return (window as Window & { turnstile?: TurnstileApi }).turnstile;
 }
 
-function submitNotify(event: FormEvent<HTMLFormElement>, turnstileRef: RefObject<TurnstileHandle | null>): void {
+function submitNotify(event: FormEvent<HTMLFormElement>): void {
   const email = event.currentTarget.elements.namedItem("email");
   const token = event.currentTarget.elements.namedItem("botToken");
   if (!(email instanceof HTMLInputElement) || !(token instanceof HTMLInputElement)) return;
   email.setCustomValidity(emailError(email.value));
-  if (!email.reportValidity()) {
-    event.preventDefault();
-    return;
-  }
-  if (token.value || event.currentTarget.dataset.turnstileFailed || !turnstileRef.current) {
-    delete event.currentTarget.dataset.turnstileFailed;
-    return;
-  }
-  event.preventDefault();
-  turnstileRef.current.execute();
+  if (!email.reportValidity() || !token.value) event.preventDefault();
 }
 
 function CheckIcon({ className }: { className: string }) {
