@@ -14,7 +14,7 @@ export const PRIMARY_NAV: readonly NavLink[] = [
 
 const HELP_CENTER: NavLink = { label: "Help center", href: "/faq" };
 export const CONTACT: NavLink = { label: "Contact", href: "/contact" };
-const BLOG: NavLink = { label: "Blog", href: "/blog" };
+const BLOG: NavLink = { label: "Articles", href: "/articles" };
 
 /** The top bar's links (after Log in). */
 export const SECONDARY_NAV: readonly NavLink[] = [HELP_CENTER, CONTACT, BLOG];
@@ -38,7 +38,7 @@ export const FOOTER_COLUMNS: readonly { title: string; links: readonly NavLink[]
       { label: "Pricing", href: "/pricing" },
       { label: "About", href: "/about" },
       { label: "Contact", href: "/contact" },
-      { label: "Blog", href: "/blog" },
+      { label: "Articles", href: "/articles" },
       { label: "FAQ", href: "/faq" },
     ],
   },

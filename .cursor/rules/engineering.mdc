@@ -1,0 +1,231 @@
+---
+description: Mandatory documentation-first engineering standards
+alwaysApply: true
+---
+
+# Engineering Standards
+
+## 1. Documentation First — Mandatory
+
+Never rely solely on training data or memorized APIs.
+
+Before writing, modifying, refactoring, or reviewing code:
+
+1. Inspect package.json and the lockfile to identify the exact installed versions of relevant dependencies.
+2. Read the relevant official documentation for those versions.
+3. Inspect existing project configuration and architecture.
+4. Check for breaking changes, deprecated APIs, and newer recommended patterns.
+5. Identify whether the framework or installed libraries already provide a native solution.
+
+Documentation lookup is mandatory, not optional.
+
+Do not claim that documentation was checked unless it was actually accessed and read.
+
+If documentation is unavailable, explicitly report this limitation. Never invent APIs or undocumented behavior.
+
+## 2. Documentation Sources
+
+### Next.js
+
+The installed version's documentation is the primary source of truth:
+
+node_modules/next/dist/docs/
+
+Follow the instructions in AGENTS.md.
+
+Search and read the relevant documentation before implementing any Next.js-specific functionality.
+
+Fallback:
+https://nextjs.org/docs
+
+### React
+
+https://react.dev/reference/react
+https://react.dev/reference/react-dom
+https://react.dev/learn
+https://react.dev/versions
+
+### Tailwind CSS
+
+https://tailwindcss.com/docs
+https://tailwindcss.com/docs/upgrade-guide
+
+### TypeScript
+
+https://www.typescriptlang.org/docs/
+
+### Other Dependencies
+
+Consult the official documentation of every relevant dependency before using unfamiliar or version-sensitive APIs.
+
+Prefer version-matched documentation over generic tutorials, outdated articles, and memorized examples.
+
+## 3. Framework-First Architecture
+
+Use the full capabilities of the installed framework and libraries where they provide a meaningful benefit.
+
+- Prefer native framework APIs over custom implementations.
+- Prefer existing library functionality over reinventing it.
+- Do not reproduce functionality already provided by dependencies.
+- Do not introduce new dependencies when the existing stack solves the problem.
+- Do not use legacy patterns when a stable, better-supported alternative exists.
+- Do not use newer APIs merely because they are newer.
+- Never introduce experimental APIs without explicit approval.
+
+Choose the simplest documented solution that satisfies production requirements.
+
+## 4. Next.js
+
+Follow the installed Next.js version's App Router conventions.
+
+Evaluate relevant built-in capabilities:
+
+- React Server Components
+- Client Component boundaries
+- Server Actions and Server Functions
+- Route Handlers
+- Streaming and Suspense
+- Loading and error boundaries
+- Metadata API
+- Generated route-aware TypeScript types
+- Caching and revalidation
+- Cache Components, when enabled
+- Image, Font, Link, and Script optimization
+- Native redirects, rewrites, and routing conventions
+
+Requirements:
+
+- Server Components by default.
+- Introduce "use client" only when required.
+- Keep server-only logic out of client bundles.
+- Avoid unnecessary client-side fetching.
+- Avoid sequential request waterfalls when requests are independent.
+- Make caching decisions explicitly based on data requirements.
+- Respect existing framework configuration.
+- Never assume that optional framework features are enabled.
+- Use generated framework types when applicable.
+- Preserve SEO, accessibility, and routing correctness.
+
+## 5. React
+
+Follow the documentation for the installed React version.
+
+Before introducing state, effects, hooks, or custom abstractions, determine whether React already provides a more appropriate solution.
+
+- Do not use effects for derived state.
+- Do not duplicate state unnecessarily.
+- Do not use effects for logic that belongs in event handlers.
+- Avoid unnecessary useMemo, useCallback, and memo.
+- Respect React Compiler behavior when enabled.
+- Prefer composition over unnecessary abstractions.
+- Keep rendering pure.
+- Follow the Rules of React.
+- Evaluate modern React APIs when applicable.
+- Never force modern hooks into code that does not need them.
+
+## 6. Tailwind CSS
+
+Follow the installed Tailwind CSS version.
+
+For Tailwind CSS v4:
+
+- Prefer CSS-first configuration.
+- Use @theme and existing design tokens.
+- Use native utilities, variants, and supported dynamic values.
+- Prefer built-in utilities over unnecessary arbitrary values.
+- Avoid legacy v3 configuration patterns unless intentionally required.
+- Avoid custom CSS when a native utility provides an equivalent solution.
+- Avoid excessive class duplication.
+- Preserve responsive behavior and accessibility.
+- Follow the existing design system.
+
+Do not recreate existing design tokens or introduce arbitrary colors, spacing, or typography without justification.
+
+## 7. TypeScript
+
+- Maintain strict type safety.
+- Prefer inference when types are already obvious.
+- Use existing library and framework types.
+- Do not manually recreate available built-in types.
+- Avoid any, unsafe assertions, and non-null assertions.
+- Validate untrusted external data at system boundaries.
+- Do not suppress TypeScript errors to make code compile.
+- Avoid redundant type definitions and unnecessary generics.
+
+## 8. Production Code Quality
+
+Every implementation must prioritize:
+
+- Correctness
+- Security
+- Performance
+- Maintainability
+- Accessibility
+- SEO where applicable
+- Predictable error handling
+- Appropriate scalability
+
+Do not:
+
+- Overengineer simple functionality.
+- Create abstractions without a concrete benefit.
+- Introduce speculative architecture.
+- Duplicate existing utilities or components.
+- Add unnecessary comments describing obvious code.
+- Hide errors with silent fallbacks.
+- Disable lint rules without a documented reason.
+- Change unrelated code.
+- Upgrade dependencies without explicit approval.
+
+Preserve existing behavior unless a change is explicitly requested.
+
+## 9. Code Review
+
+Before completing a task, review the implementation for:
+
+- Outdated or deprecated APIs
+- Missed native framework capabilities
+- Incorrect assumptions about dependency versions
+- Unnecessary custom implementations
+- Server/client boundary violations
+- Redundant state and effects
+- Security vulnerabilities
+- Performance regressions
+- Accessibility regressions
+- SEO regressions
+- Broken internal links
+- Unhandled edge cases
+
+Distinguish actual defects from optional improvements and stylistic preferences.
+
+## 10. Verification
+
+After making code changes:
+
+1. Inspect the final diff.
+2. Run the project's configured type-checking command.
+3. Run the project's configured lint command.
+4. Run relevant tests.
+5. Verify runtime behavior or production build when appropriate.
+
+Use the project's existing package manager and scripts.
+
+Do not claim successful verification unless the commands actually ran and passed.
+
+## 11. Required Evidence
+
+Before implementing a non-trivial change, briefly report:
+
+- Relevant installed dependency versions.
+- Exact documentation files or URLs consulted.
+- Selected native APIs and architectural approach.
+
+After implementation, report:
+
+- What changed.
+- Why this approach was chosen.
+- Verification results.
+- Remaining limitations, if any.
+
+A solution is not complete merely because it compiles.
+It must follow the documented behavior and recommended architecture of the installed technology stack.

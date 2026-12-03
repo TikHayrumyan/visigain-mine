@@ -1,0 +1,100 @@
+---
+description: Automatic discovery and execution of Agent Skills
+alwaysApply: true
+---
+
+# Automatic Agent Skill Execution
+
+For every development task, automatically discover
+and evaluate all available Agent Skills.
+
+The user must never be required to explicitly
+request or invoke a relevant skill.
+
+## Mandatory Workflow
+
+Before implementing any code:
+
+1. Identify the task requirements.
+2. Discover available project-level and user-level skills.
+3. Select all skills relevant to the task.
+4. Read their SKILL.md files completely.
+5. Follow their documented workflows.
+
+Skill selection is mandatory.
+Skill execution is conditional on task relevance.
+
+## Next.js Skills
+
+### next-dev-loop
+
+Automatically use for:
+
+- Creating or modifying pages and layouts.
+- Implementing components and features.
+- Changing routing or navigation.
+- Modifying Server Components or Server Actions.
+- Fixing runtime and hydration errors.
+- Verifying meaningful application changes.
+
+### next-performance
+
+Automatically use for:
+
+- Performance-related tasks.
+- Slow pages and navigation.
+- Server-side rendering bottlenecks.
+- Data fetching and caching issues.
+- Performance-sensitive architectural changes.
+
+### next-bundle-optimizer
+
+Automatically use for:
+
+- Client bundle optimization.
+- Adding or replacing dependencies.
+- Modifying client component boundaries.
+- Dynamic imports and lazy loading.
+- Investigating excessive client-side JavaScript.
+
+## General Requirements
+
+- Automatically use newly installed skills when relevant.
+- Combine multiple skills when the task requires them.
+- Never wait for explicit skill invocation.
+- Follow skill instructions instead of improvising workflows.
+- Do not execute unrelated or unnecessarily expensive skills.
+- Respect the scope and permissions of each skill.
+- If a required skill is unavailable, report it.
+
+## Verification
+
+Before completing a task:
+
+- Report which skills were used.
+- Report the actual verification results.
+- Report any blocked or skipped verification steps.
+
+Never claim that a skill was executed unless its
+documented workflow was actually followed.
+
+## Skill Execution Evidence
+
+Every final response for a development task must include:
+
+- Active project rules.
+- Relevant skills discovered.
+- Skills actually executed.
+- Documentation actually consulted.
+- Verification commands and their results.
+- Skipped skills and exact reasons.
+
+If a relevant skill cannot run because a required
+development tool is missing, explicitly identify the
+missing prerequisite and provide its installation command.
+
+Never silently skip a relevant skill.
+Never substitute a weaker verification method
+without reporting the limitation.
+Never claim full verification when only static
+analysis or HTTP requests were performed.
