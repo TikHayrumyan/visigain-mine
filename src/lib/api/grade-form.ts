@@ -14,8 +14,11 @@ export type { GradeDraft, GradePage } from "./grade-draft";
 type GradeQuery = {
   placeId: string;
   session: string;
+  /** A selection the free-tools check already holds, so the form does not ask Google again. */
+  selection: string;
   name: string;
   website: string;
+  address: string;
 };
 
 function headers(): HeadersInit {
@@ -90,7 +93,23 @@ export async function gradePage(query: GradeQuery): Promise<GradePage> {
 
   if (!form.success) return { draft: null, unavailable };
 
-  const place = query.placeId && query.session ? await selectPlace(query.placeId, query.session) : null;
+  const held: SelectedPlace | null =
+    query.placeId && query.selection
+      ? {
+          placeId: query.placeId,
+          selection: query.selection,
+          name: query.name,
+          address: query.address,
+          website: query.website,
+          websiteOptional: query.website.length === 0,
+        }
+      : null;
+  const selected = held
+    ? null
+    : query.placeId && query.session
+      ? await selectPlace(query.placeId, query.session)
+      : null;
+  const place = held ?? (selected ? selectedPlace(selected) : null);
   const words = form.data.words;
 
   return {
@@ -103,9 +122,9 @@ export async function gradePage(query: GradeQuery): Promise<GradePage> {
       bot: form.data.bot ?? null,
       addressSearch: form.data.addressSearch.available,
       search: form.data.search,
-      place: place ? selectedPlace(place) : null,
+      place,
       name: place?.name || query.name,
-      website: place ? (place.domain ?? place.website ?? "") : query.website,
+      website: place?.website || query.website,
       notice: query.placeId && !place ? wording(entries, "site.place_search.not_found", gradeCopy.notFound) : null,
       copy: {
         detailsTitle: wording(entries, words.details_title ?? "", gradeCopy.detailsTitle),
