@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { OUTLINE_LINK, PRIMARY_BUTTON } from "@/components/ui/button-styles";
+import { NOTICE_CHOICE_EVENT } from "@/lib/consent";
 
 const EASE = [0, 0, 0.58, 1] as const;
 const reported = new Set<string>();
@@ -81,6 +82,14 @@ export function CookieBanner({
       reported.delete(version);
     });
   }, [version]);
+
+  useEffect(() => {
+    const close = () => setOpen(false);
+
+    window.addEventListener(NOTICE_CHOICE_EVENT, close);
+
+    return () => window.removeEventListener(NOTICE_CHOICE_EVENT, close);
+  }, []);
 
   async function choose(event: "agree" | "opt_out") {
     if (pending) return;

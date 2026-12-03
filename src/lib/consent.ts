@@ -10,8 +10,18 @@ export const consentBodySchema = z.object({
   version: z.string().trim().min(1).max(40),
 });
 
+/** The privacy-choices page tells the open banner that this browser just answered. */
+export const NOTICE_CHOICE_EVENT = "vg-notice-choice";
+
 export function hasNoticeChoice(value: string | undefined, version: string): boolean {
-  return value === `${version}:agree` || value === `${version}:opt_out`;
+  return noticeChoice(value, version) !== null;
+}
+
+export function noticeChoice(value: string | undefined, version: string): "agree" | "opt_out" | null {
+  if (value === `${version}:agree`) return "agree";
+  if (value === `${version}:opt_out`) return "opt_out";
+
+  return null;
 }
 
 export function noticeCookie(version: string, choice: "agree" | "opt_out", secure: boolean): string {
