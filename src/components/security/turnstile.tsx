@@ -15,7 +15,7 @@ type TurnstileApi = {
     element: HTMLElement,
     options: {
       sitekey: string;
-      action: string;
+      action?: string;
       appearance: "interaction-only";
       execution: "execute";
       callback: (token: string) => void;
@@ -57,7 +57,7 @@ export function InvisibleTurnstile({
   onFailed,
 }: {
   siteKey: string;
-  action: string;
+  action?: string;
   handleRef: RefObject<TurnstileHandle | null>;
   onToken: (token: string | null) => void;
   onFailed: () => void;
@@ -83,7 +83,7 @@ export function InvisibleTurnstile({
       try {
         id = api.render(node, {
           sitekey: widgetSiteKey(siteKey),
-          action,
+          ...(action ? { action } : {}),
           appearance: "interaction-only",
           execution: "execute",
           callback: (token) => publish(token),

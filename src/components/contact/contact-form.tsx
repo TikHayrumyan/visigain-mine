@@ -2,14 +2,25 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useActionState, useState, type FormEvent } from "react";
+import { useActionState, useEffect, useRef, useState, type FormEvent } from "react";
 import { useFormStatus } from "react-dom";
+import { InvisibleTurnstile, type TurnstileHandle } from "@/components/security/turnstile";
 import { COMPANY } from "@/config/navigation";
 import { PRIMARY_BUTTON } from "@/components/ui/button-styles";
 import { sendContactMessage } from "./send-message";
-import { TOPICS, contactSchema, fieldIssue, initialContactState, type FieldName, type Topic } from "./schema";
+import {
+  TOPICS,
+  contactSchema,
+  fieldIssue,
+  initialContactState,
+  type ContactFormState,
+  type FieldName,
+  type Topic,
+} from "./schema";
 
 const FIELD_ORDER: readonly FieldName[] = ["name", "email", "message"];
+
+type IssuedToken = { value: string; answer: ContactFormState };
 
 function inputClass(invalid: boolean): string {
   return `h-12 w-full rounded-xl border bg-surface px-4 text-base text-fg caret-green outline-none placeholder:text-faint focus-visible:outline-none! lg:text-body-m ${
@@ -18,11 +29,16 @@ function inputClass(invalid: boolean): string {
 }
 
 /** The contact form. Fields stay uncontrolled; Zod checks them, and the server action sends. */
-export function ContactForm() {
+export function ContactForm({ siteKey, personSentence }: { siteKey: string; personSentence: string }) {
   const [state, formAction] = useActionState(sendContactMessage, initialContactState);
   const [touched, setTouched] = useState<Partial<Record<FieldName, string | null>>>({});
+  const [issued, setIssued] = useState<IssuedToken | null>(null);
+  const [checkFailed, setCheckFailed] = useState(false);
+  const [widgetKey, setWidgetKey] = useState(0);
+  const turnstileRef = useRef<TurnstileHandle>(null);
   const sent = state.status === "sent" && state.sent ? state.sent : null;
   const topic = state.values?.topic ?? state.topic;
+  const token = !checkFailed && issued?.answer === state ? issued.value : null;
 
   const shown = (field: FieldName): string | undefined => {
     if (Object.hasOwn(touched, field)) return touched[field] ?? undefined;
@@ -33,7 +49,30 @@ export function ContactForm() {
     setTouched((current) => ({ ...current, [field]: fieldIssue(field, value) }));
   };
 
+  useEffect(() => {
+    if (state.status !== "refused" && state.status !== "invalid" && state.status !== "failed") return;
+    turnstileRef.current?.reset();
+    turnstileRef.current?.execute();
+  }, [state]);
+
+  function retryCheck(): void {
+    setCheckFailed(false);
+    setIssued(null);
+    setWidgetKey((key) => key + 1);
+  }
+
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
+    if (checkFailed) {
+      event.preventDefault();
+      retryCheck();
+      return;
+    }
+
+    if (!token) {
+      event.preventDefault();
+      return;
+    }
+
     const form = event.currentTarget;
     const parsed = contactSchema.safeParse({
       name: valueOf(form, "name"),
@@ -81,16 +120,29 @@ export function ContactForm() {
         onSubmit={onSubmit}
         className={`col-start-1 row-start-1 flex flex-col gap-5 ${sent ? "invisible" : ""}`}
       >
-        <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden defaultValue="" className="sr-only" />
+        <input
+          type="text"
+          name="website"
+          tabIndex={-1}
+          autoComplete="off"
+          aria-hidden
+          defaultValue=""
+          className="sr-only"
+        />
+        <input type="hidden" name="botToken" value={token ?? ""} />
         {state.status === "failed" ? (
           <div role="alert" className="flex gap-3 rounded-[14px] bg-danger-soft px-4 py-3.5">
             <span className="mt-1.5 size-2 shrink-0 rounded-full bg-grade-f" aria-hidden />
             <p className="text-body-m text-fg">
-              We couldn’t send your message. Your text is saved. Try again, or write to{" "}
-              <a href={`mailto:${COMPANY.email}`} className="underline underline-offset-2">
-                {COMPANY.email}
-              </a>
-              .
+              {state.formMessage ?? (
+                <>
+                  We couldn’t send your message. Your text is saved. Try again, or write to{" "}
+                  <a href={`mailto:${COMPANY.email}`} className="underline underline-offset-2">
+                    {COMPANY.email}
+                  </a>
+                  .
+                </>
+              )}
             </p>
           </div>
         ) : null}
@@ -160,8 +212,26 @@ export function ContactForm() {
           ) : null}
         </div>
 
+        <InvisibleTurnstile
+          key={widgetKey}
+          siteKey={siteKey}
+          handleRef={turnstileRef}
+          onToken={(next) => {
+            if (next) {
+              setCheckFailed(false);
+              setIssued({ value: next, answer: state });
+              return;
+            }
+            setIssued(null);
+          }}
+          onFailed={() => {
+            setIssued(null);
+            setCheckFailed(true);
+          }}
+        />
+
         <div className="flex flex-col gap-3 pt-1 lg:flex-row lg:items-center lg:gap-5">
-          <SubmitButton failed={state.status === "failed"} />
+          <SubmitButton failed={state.status === "failed"} locked={!checkFailed && token === null} />
           <p className="min-w-0 text-body-s text-muted lg:flex-1">
             By submitting this form you agree that we may use what you send to reply to you, as our{" "}
             <Link
@@ -173,18 +243,22 @@ export function ContactForm() {
             describes.
           </p>
         </div>
+        {checkFailed ? <p className="text-body-s text-grade-f">{personSentence}</p> : null}
+        {state.status === "refused" && state.formMessage ? (
+          <p className="text-body-s text-grade-f">{state.formMessage}</p>
+        ) : null}
       </form>
     </div>
   );
 }
 
 /** The green send button. Pending comes from the form action, so the label can switch without its own state. */
-function SubmitButton({ failed }: { failed: boolean }) {
+function SubmitButton({ failed, locked }: { failed: boolean; locked: boolean }) {
   const { pending } = useFormStatus();
   return (
     <button
       type="submit"
-      disabled={pending}
+      disabled={pending || locked}
       className={`${PRIMARY_BUTTON} h-12 w-full shrink-0 cursor-pointer px-6 whitespace-nowrap disabled:cursor-default lg:w-auto`}
     >
       {pending ? "Sending…" : failed ? "Try again" : "Send message"}
@@ -207,9 +281,7 @@ function ResetButton() {
 
 function TopicChip({ topic, defaultChecked }: { topic: Topic; defaultChecked: boolean }) {
   return (
-    <label
-      className="cursor-pointer rounded-full border border-line bg-surface px-3.5 py-2 text-body-m text-fg focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ink has-checked:border-ink has-checked:bg-ink has-checked:text-surface"
-    >
+    <label className="cursor-pointer rounded-full border border-line bg-surface px-3.5 py-2 text-body-m text-fg focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ink has-checked:border-ink has-checked:bg-ink has-checked:text-surface">
       <input type="radio" name="topic" value={topic} defaultChecked={defaultChecked} className="sr-only" />
       {topic}
     </label>

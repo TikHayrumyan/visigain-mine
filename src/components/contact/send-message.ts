@@ -2,6 +2,8 @@
 
 import { z } from "zod";
 import { backendApiOrigin, backendSiteOrigin } from "@/lib/api/backend";
+import { CONTACT_PERSON } from "@/lib/api/contact-bot";
+import { wordingSentence } from "@/lib/api/wording";
 import {
   contactSchema,
   FIELD_ERROR,
@@ -17,7 +19,12 @@ const SEND_LIMIT_MS = 8_000;
 
 const contactErrorSchema = z
   .object({
-    error: z.object({ code: z.string() }).passthrough(),
+    error: z
+      .object({
+        code: z.string().optional(),
+        message_key: z.string().optional(),
+      })
+      .passthrough(),
   })
   .passthrough();
 
@@ -28,6 +35,12 @@ const FIELD_BY_CODE: Record<string, FieldName> = {
   invalid_message: "message",
 };
 
+type PostResult =
+  | { kind: "sent" }
+  | { kind: "field"; field: FieldName }
+  | { kind: "refused" }
+  | { kind: "failed"; message: string | null };
+
 function read(formData: FormData) {
   return {
     name: String(formData.get("name") ?? ""),
@@ -35,7 +48,12 @@ function read(formData: FormData) {
     message: String(formData.get("message") ?? ""),
     topic: String(formData.get("topic") ?? ""),
     website: String(formData.get("website") ?? ""),
+    botToken: String(formData.get("botToken") ?? ""),
   };
+}
+
+async function personSentence(): Promise<string> {
+  return wordingSentence("site.free_ai_check.we_could_not_confirm_that_you", CONTACT_PERSON);
 }
 
 /** Posts the message. Topic stays on the page; the API does not accept it yet. */
@@ -44,7 +62,8 @@ async function postContact(input: {
   email: string;
   message: string;
   website: string;
-}): Promise<FieldName | null | "failed"> {
+  botToken: string;
+}): Promise<PostResult> {
   const response = await fetch(`${backendApiOrigin()}/api/v1/contact`, {
     method: "POST",
     headers: {
@@ -57,21 +76,50 @@ async function postContact(input: {
       email: input.email,
       message: input.message,
       website: input.website,
+      botToken: input.botToken,
     }),
     cache: "no-store",
     signal: AbortSignal.timeout(SEND_LIMIT_MS),
   });
 
-  if (response.status === 204) return null;
+  if (response.status === 204) return { kind: "sent" };
+
+  const parsed = contactErrorSchema.safeParse(await response.json().catch(() => null));
+  const code = parsed.success ? (parsed.data.error.code ?? "") : "";
+  const key = parsed.success ? (parsed.data.error.message_key ?? "") : "";
+
+  if (code === "bot_refused" || code === "invalid_state") return { kind: "refused" };
 
   if (response.status === 422) {
-    const parsed = contactErrorSchema.safeParse(await response.json().catch(() => null));
-    const field = parsed.success ? FIELD_BY_CODE[parsed.data.error.code] : undefined;
-
-    return field ?? "failed";
+    const field = FIELD_BY_CODE[code];
+    if (field) return { kind: "field", field };
   }
 
-  return "failed";
+  if (response.status === 429 || code === "rate_limited") {
+    const message = key ? await wordingSentence(key, "") : "";
+    return { kind: "failed", message: message || null };
+  }
+
+  return { kind: "failed", message: null };
+}
+
+function kept(
+  previous: ContactFormState,
+  values: ContactFormState["values"],
+  topic: ContactFormState["topic"],
+  status: ContactFormState["status"],
+  errors: ContactFormState["errors"],
+  formMessage: string | null,
+): ContactFormState {
+  return {
+    status,
+    errors,
+    formMessage,
+    values,
+    topic,
+    sent: null,
+    generation: previous.generation,
+  };
 }
 
 /** Sends the contact form. `intent=reset` brings back an empty form and keeps the topic. */
@@ -88,20 +136,19 @@ export async function sendContactMessage(previous: ContactFormState, formData: F
   const raw = read(formData);
   const topic = contactSchema.shape.topic.safeParse(raw.topic);
   const keptTopic = topic.success ? topic.data : previous.topic;
+  const values = { name: raw.name, email: raw.email, message: raw.message, topic: keptTopic };
   const parsed = contactSchema.safeParse(raw);
+
   if (!parsed.success) {
-    return {
-      status: "invalid",
-      errors: fieldErrors(parsed.error),
-      values: { name: raw.name, email: raw.email, message: raw.message, topic: keptTopic },
-      topic: keptTopic,
-      sent: null,
-      generation: previous.generation,
-    };
+    return kept(previous, values, keptTopic, "invalid", fieldErrors(parsed.error), null);
+  }
+
+  if (!raw.botToken.trim()) {
+    return kept(previous, parsed.data, parsed.data.topic, "refused", {}, await personSentence());
   }
 
   let timer: ReturnType<typeof setTimeout> | undefined;
-  let result: FieldName | null | "failed";
+  let result: PostResult;
   try {
     result = await Promise.race([
       postContact({
@@ -109,45 +156,44 @@ export async function sendContactMessage(previous: ContactFormState, formData: F
         email: parsed.data.email,
         message: parsed.data.message,
         website: raw.website,
+        botToken: raw.botToken,
       }),
       new Promise<never>((_, reject) => {
         timer = setTimeout(() => reject(new Error("timeout")), SEND_LIMIT_MS);
       }),
     ]);
   } catch {
-    result = "failed";
+    result = { kind: "failed", message: null };
   } finally {
     if (timer) clearTimeout(timer);
   }
 
-  if (result) {
-    if (result === "failed") {
-      return {
-        status: "failed",
-        errors: {},
-        values: parsed.data,
-        topic: parsed.data.topic,
-        sent: null,
-        generation: previous.generation,
-      };
-    }
-
+  if (result.kind === "sent") {
     return {
-      status: "invalid",
-      errors: { [result]: FIELD_ERROR[result] },
-      values: parsed.data,
+      status: "sent",
+      errors: {},
+      formMessage: null,
+      values: null,
       topic: parsed.data.topic,
-      sent: null,
+      sent: { name: firstName(parsed.data.name), email: parsed.data.email },
       generation: previous.generation,
     };
   }
 
-  return {
-    status: "sent",
-    errors: {},
-    values: null,
-    topic: parsed.data.topic,
-    sent: { name: firstName(parsed.data.name), email: parsed.data.email },
-    generation: previous.generation,
-  };
+  if (result.kind === "field") {
+    return kept(
+      previous,
+      parsed.data,
+      parsed.data.topic,
+      "invalid",
+      { [result.field]: FIELD_ERROR[result.field] },
+      null,
+    );
+  }
+
+  if (result.kind === "refused") {
+    return kept(previous, parsed.data, parsed.data.topic, "refused", {}, await personSentence());
+  }
+
+  return kept(previous, parsed.data, parsed.data.topic, "failed", {}, result.message);
 }

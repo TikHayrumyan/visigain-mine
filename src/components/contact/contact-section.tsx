@@ -7,7 +7,7 @@ import { ContactForm } from "./contact-form";
 const REVEAL = { duration: 0.6, ease: [0, 0, 0.58, 1] as const };
 
 /** The form and the office column. They fade and rise, the office a short beat after the form. */
-export function ContactSection() {
+export function ContactSection({ siteKey, personSentence }: { siteKey: string; personSentence: string }) {
   const reduceMotion = useReducedMotion();
 
   return (
@@ -20,7 +20,7 @@ export function ContactSection() {
           viewport={{ once: true, amount: 0.2 }}
           transition={reduceMotion ? { duration: 0 } : REVEAL}
         >
-          <ContactForm />
+          <ContactForm siteKey={siteKey} personSentence={personSentence} />
         </motion.div>
         <motion.div
           className="min-w-0 lg:basis-133.75 lg:shrink"
