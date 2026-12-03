@@ -27,8 +27,8 @@ export const FOOTER_COLUMNS: readonly { title: string; links: readonly NavLink[]
     title: "Product",
     links: [
       { label: "Free Scan", href: "/scan" },
-      { label: "Full Visibility Grade Report", href: "/pricing" },
-      { label: "Monitoring", href: "/pricing" },
+      { label: "Can AI assistants read your website?", href: "/free-tools/ai-crawlers" },
+      { label: "Is your Google Business Profile complete?", href: "/free-tools/business-profile" },
       { label: "Sample report", href: "/sample-report" },
     ],
   },
