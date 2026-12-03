@@ -32,10 +32,15 @@ function turnstileApi(): TurnstileApi | undefined {
   return (window as Window & { turnstile?: TurnstileApi }).turnstile;
 }
 
-/** A laptop or a Vercel preview cannot use the production site key. */
+/** The backend added this preview to the production Turnstile widget. */
+const ALLOWED_PREVIEW = "visigain-mine.vercel.app";
+
+/** A laptop or an unlisted Vercel preview cannot use the production site key. */
 function widgetSiteKey(siteKey: string): string {
   const host = window.location.hostname;
-  if (host === "localhost" || host === "127.0.0.1" || host.endsWith(".vercel.app")) return TEST_KEY;
+  const unlistedPreview = host.endsWith(".vercel.app") && host !== ALLOWED_PREVIEW;
+
+  if (host === "localhost" || host === "127.0.0.1" || unlistedPreview) return TEST_KEY;
   return siteKey;
 }
 
