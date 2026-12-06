@@ -4,7 +4,7 @@ import Script from "next/script";
 import { useEffect, useImperativeHandle, useRef, type Ref } from "react";
 
 const SCRIPT_SRC =
-  "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=onloadTurnstileCallback";
+  "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=onTurnstileLoad";
 
 type RenderParameters = {
   sitekey: string;
@@ -15,7 +15,6 @@ type RenderParameters = {
 };
 
 type TurnstileApi = {
-  ready: (callback: () => void) => void;
   render: (container: HTMLElement, parameters: RenderParameters) => string;
   reset: (widgetId: string) => void;
   remove: (widgetId: string) => void;
@@ -23,7 +22,7 @@ type TurnstileApi = {
 
 type TurnstileWindow = Window & {
   turnstile?: TurnstileApi;
-  onloadTurnstileCallback?: () => void;
+  onTurnstileLoad?: () => void;
 };
 
 const pending = new Set<() => void>();
@@ -33,7 +32,7 @@ function api(): TurnstileApi | undefined {
 }
 
 if (typeof window !== "undefined") {
-  (window as TurnstileWindow).onloadTurnstileCallback = () => {
+  (window as TurnstileWindow).onTurnstileLoad = () => {
     for (const render of pending) render();
   };
 }
@@ -66,29 +65,26 @@ export function TurnstileField({ ref, siteKey, action, onToken }: TurnstileField
   }));
 
   useEffect(() => {
+    const node = container.current;
+    if (!node) return;
+
     let removed = false;
 
     function render() {
       const turnstile = api();
-      if (removed || widgetId.current || !turnstile || !container.current) return;
-      const node = container.current;
-      turnstile.ready(() => {
-        if (removed || widgetId.current || !container.current) return;
-        const ready = api();
-        if (!ready) return;
-        widgetId.current = ready.render(node, {
-          sitekey: siteKey,
-          ...(action ? { action } : {}),
-          callback(token) {
-            onTokenRef.current(token);
-          },
-          "expired-callback"() {
-            onTokenRef.current(null);
-          },
-          "error-callback"() {
-            onTokenRef.current(null);
-          },
-        });
+      if (removed || widgetId.current || !turnstile || !node) return;
+      widgetId.current = turnstile.render(node, {
+        sitekey: siteKey,
+        ...(action ? { action } : {}),
+        callback(token) {
+          onTokenRef.current(token);
+        },
+        "expired-callback"() {
+          onTokenRef.current(null);
+        },
+        "error-callback"() {
+          onTokenRef.current(null);
+        },
       });
     }
 
