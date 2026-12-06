@@ -160,7 +160,12 @@ export function ProfileForm({
       return;
     }
 
-    if (!token || !picked) event.preventDefault();
+    if (!token || !picked) {
+      event.preventDefault();
+      return;
+    }
+
+    setIssued(null);
   }
 
   return (
@@ -201,7 +206,7 @@ export function ProfileForm({
             <ul
               id={listId}
               role="listbox"
-              className="absolute inset-x-0 top-full z-10 mt-2 overflow-hidden rounded-xl border border-line bg-surface shadow-[var(--shadow-lift)]"
+              className="absolute inset-x-0 top-full z-10 mt-2 overflow-hidden rounded-xl border border-line bg-surface shadow-(--shadow-lift)"
             >
               {suggestions.map((suggestion, index) => (
                 <li key={suggestion.placeId} role="presentation">

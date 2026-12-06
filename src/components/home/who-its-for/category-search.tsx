@@ -421,6 +421,7 @@ function NotifyForm({
       return;
     }
     submitNotify(event);
+    if (!event.defaultPrevented && needsTurnstile) setIssued(null);
   }
 
   useEffect(() => {

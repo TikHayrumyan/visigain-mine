@@ -93,7 +93,12 @@ export function CrawlerForm({ siteKey, action, copy }: { siteKey: string; action
       return;
     }
 
-    if (!token) event.preventDefault();
+    if (!token) {
+      event.preventDefault();
+      return;
+    }
+
+    setIssued(null);
   }
 
   return (

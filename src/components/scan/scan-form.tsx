@@ -85,6 +85,7 @@ export function ScanForm({ draft }: { draft: GradeDraft }) {
     }
 
     setClientErrors({});
+    if (draft.bot) setIssued(null);
   }
 
   return (

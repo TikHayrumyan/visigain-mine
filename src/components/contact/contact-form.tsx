@@ -62,7 +62,8 @@ export function ContactForm({ siteKey, personSentence }: { siteKey: string; pers
   };
 
   useEffect(() => {
-    if (state.status !== "refused" && state.status !== "invalid" && state.status !== "failed") return;
+    const firstVisit = state.status === "idle" && state.generation === 0;
+    if (firstVisit || state.status === "sent") return;
     turnstileRef.current?.reset();
   }, [state]);
 
@@ -93,6 +94,7 @@ export function ContactForm({ siteKey, personSentence }: { siteKey: string; pers
     });
     if (parsed.success) {
       setTouched({});
+      setIssued(null);
       return;
     }
     event.preventDefault();
