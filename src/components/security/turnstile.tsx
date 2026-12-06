@@ -3,7 +3,8 @@
 import Script from "next/script";
 import { useEffect, useImperativeHandle, useRef, type Ref } from "react";
 
-const SCRIPT_SRC = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+const SCRIPT_SRC =
+  "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=onloadTurnstileCallback";
 
 type RenderParameters = {
   sitekey: string;
@@ -20,8 +21,21 @@ type TurnstileApi = {
   remove: (widgetId: string) => void;
 };
 
+type TurnstileWindow = Window & {
+  turnstile?: TurnstileApi;
+  onloadTurnstileCallback?: () => void;
+};
+
+const pending = new Set<() => void>();
+
 function api(): TurnstileApi | undefined {
-  return (window as Window & { turnstile?: TurnstileApi }).turnstile;
+  return (window as TurnstileWindow).turnstile;
+}
+
+if (typeof window !== "undefined") {
+  (window as TurnstileWindow).onloadTurnstileCallback = () => {
+    for (const render of pending) render();
+  };
 }
 
 export type TurnstileHandle = {
@@ -39,7 +53,6 @@ export function TurnstileField({ ref, siteKey, action, onToken }: TurnstileField
   const container = useRef<HTMLDivElement>(null);
   const widgetId = useRef<string | null>(null);
   const onTokenRef = useRef(onToken);
-  const renderRef = useRef<() => void>(() => {});
 
   useEffect(() => {
     onTokenRef.current = onToken;
@@ -53,21 +66,17 @@ export function TurnstileField({ ref, siteKey, action, onToken }: TurnstileField
   }));
 
   useEffect(() => {
-    const node = container.current;
-    if (!node) return;
-
     let removed = false;
-    let started = false;
 
-    renderRef.current = () => {
+    function render() {
       const turnstile = api();
-      if (removed || started || widgetId.current || !turnstile) return;
-      started = true;
+      if (removed || widgetId.current || !turnstile || !container.current) return;
+      const node = container.current;
       turnstile.ready(() => {
-        if (removed || widgetId.current !== null) return;
+        if (removed || widgetId.current || !container.current) return;
         const ready = api();
-        if (!ready || !container.current) return;
-        widgetId.current = ready.render(container.current, {
+        if (!ready) return;
+        widgetId.current = ready.render(node, {
           sitekey: siteKey,
           ...(action ? { action } : {}),
           callback(token) {
@@ -81,13 +90,14 @@ export function TurnstileField({ ref, siteKey, action, onToken }: TurnstileField
           },
         });
       });
-    };
+    }
 
-    renderRef.current();
+    pending.add(render);
+    render();
 
     return () => {
       removed = true;
-      renderRef.current = () => {};
+      pending.delete(render);
       const id = widgetId.current;
       widgetId.current = null;
       if (id) api()?.remove(id);
@@ -96,7 +106,7 @@ export function TurnstileField({ ref, siteKey, action, onToken }: TurnstileField
 
   return (
     <>
-      <Script src={SCRIPT_SRC} strategy="afterInteractive" onReady={() => renderRef.current()} />
+      <Script src={SCRIPT_SRC} strategy="afterInteractive" />
       <div ref={container} />
     </>
   );
