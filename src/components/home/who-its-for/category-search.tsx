@@ -412,7 +412,6 @@ function NotifyForm({
     setCheckFailed(false);
     setIssued(null);
     turnstileRef.current?.reset();
-    turnstileRef.current?.execute();
   }
 
   function retryOrSubmit(event: FormEvent<HTMLFormElement>): void {
@@ -427,7 +426,6 @@ function NotifyForm({
   useEffect(() => {
     if (state.status !== "refused" && state.status !== "invalid") return;
     turnstileRef.current?.reset();
-    turnstileRef.current?.execute();
   }, [state]);
 
   if (state.status === "done") {

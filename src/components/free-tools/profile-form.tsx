@@ -105,14 +105,12 @@ export function ProfileForm({
     if (!state) return;
 
     turnstileRef.current?.reset();
-    turnstileRef.current?.execute();
   }, [state]);
 
   function retryCheck(): void {
     setCheckFailed(false);
     setIssued(null);
     turnstileRef.current?.reset();
-    turnstileRef.current?.execute();
   }
 
   function choose(suggestion: PlaceSuggestion): void {

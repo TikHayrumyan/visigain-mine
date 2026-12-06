@@ -51,14 +51,12 @@ export function ScanForm({ draft }: { draft: GradeDraft }) {
   useEffect(() => {
     if (state.status !== "refused" && state.status !== "invalid") return;
     turnstileRef.current?.reset();
-    turnstileRef.current?.execute();
   }, [state]);
 
   function retryCheck(): void {
     setCheckFailed(false);
     setIssued(null);
     turnstileRef.current?.reset();
-    turnstileRef.current?.execute();
   }
 
   function onSubmit(event: FormEvent<HTMLFormElement>): void {

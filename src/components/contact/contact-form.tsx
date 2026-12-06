@@ -64,14 +64,12 @@ export function ContactForm({ siteKey, personSentence }: { siteKey: string; pers
   useEffect(() => {
     if (state.status !== "refused" && state.status !== "invalid" && state.status !== "failed") return;
     turnstileRef.current?.reset();
-    turnstileRef.current?.execute();
   }, [state]);
 
   function retryCheck(): void {
     setCheckFailed(false);
     setIssued(null);
     turnstileRef.current?.reset();
-    turnstileRef.current?.execute();
   }
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {

@@ -78,14 +78,12 @@ export function CrawlerForm({ siteKey, action, copy }: { siteKey: string; action
     if (!state) return;
 
     turnstileRef.current?.reset();
-    turnstileRef.current?.execute();
   }, [state]);
 
   function retryCheck(): void {
     setCheckFailed(false);
     setIssued(null);
     turnstileRef.current?.reset();
-    turnstileRef.current?.execute();
   }
 
   function onSubmit(event: FormEvent<HTMLFormElement>): void {
