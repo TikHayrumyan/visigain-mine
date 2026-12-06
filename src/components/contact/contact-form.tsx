@@ -230,7 +230,7 @@ export function ContactForm({ siteKey, personSentence }: { siteKey: string; pers
 
         <InvisibleTurnstile
           siteKey={siteKey}
-          handleRef={turnstileRef}
+          ref={turnstileRef}
           onToken={(next) => {
             if (next) {
               setCheckFailed(false);

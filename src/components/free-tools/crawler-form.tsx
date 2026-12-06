@@ -142,7 +142,7 @@ export function CrawlerForm({ siteKey, action, copy }: { siteKey: string; action
         <InvisibleTurnstile
           siteKey={siteKey}
           action={action}
-          handleRef={turnstileRef}
+          ref={turnstileRef}
           onToken={(value) => setIssued(value ? { value, answer: state } : null)}
           onFailed={() => setCheckFailed(true)}
         />

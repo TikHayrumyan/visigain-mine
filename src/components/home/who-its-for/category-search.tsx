@@ -459,7 +459,7 @@ function NotifyForm({
         <InvisibleTurnstile
           siteKey={bot.siteKey}
           action={bot.action}
-          handleRef={turnstileRef}
+          ref={turnstileRef}
           onToken={(token) => {
             if (token) {
               setCheckFailed(false);

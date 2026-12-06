@@ -256,7 +256,7 @@ export function ScanForm({ draft }: { draft: GradeDraft }) {
         <InvisibleTurnstile
           siteKey={draft.bot.siteKey}
           action={draft.bot.action}
-          handleRef={turnstileRef}
+          ref={turnstileRef}
           onToken={(next) => {
             if (next) {
               setCheckFailed(false);
