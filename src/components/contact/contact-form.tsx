@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useActionState, useEffect, useRef, useState, type FormEvent } from "react";
 import { useFormStatus } from "react-dom";
 import { TurnstileField, type TurnstileHandle } from "@/components/security/turnstile";
-import { COMPANY } from "@/config/navigation";
 import { PRIMARY_BUTTON } from "@/components/ui/button-styles";
 import { sendContactMessage } from "./send-message";
 import {
@@ -129,22 +128,6 @@ export function ContactForm({ siteKey }: { siteKey: string }) {
           defaultValue=""
           className="sr-only"
         />
-        {state.status === "failed" ? (
-          <div role="alert" className="flex gap-3 rounded-[14px] bg-danger-soft px-4 py-3.5">
-            <span className="mt-1.5 size-2 shrink-0 rounded-full bg-grade-f" aria-hidden />
-            <p className="text-body-m text-fg">
-              {state.formMessage ?? (
-                <>
-                  We couldn’t send your message. Your text is saved. Try again, or write to{" "}
-                  <a href={`mailto:${COMPANY.email}`} className="underline underline-offset-2">
-                    {COMPANY.email}
-                  </a>
-                  .
-                </>
-              )}
-            </p>
-          </div>
-        ) : null}
 
         <Field
           id="contact-name"
@@ -219,6 +202,13 @@ export function ContactForm({ siteKey }: { siteKey: string }) {
           ref={turnstileRef}
           onToken={(next) => setIssued(next ? { value: next, answer: state } : null)}
         />
+
+        {state.status === "failed" && state.formMessage ? (
+          <div role="alert" className="flex gap-3 rounded-[14px] bg-danger-soft px-4 py-3.5">
+            <span className="mt-1.5 size-2 shrink-0 rounded-full bg-grade-f" aria-hidden />
+            <p className="text-body-m text-fg">{state.formMessage}</p>
+          </div>
+        ) : null}
 
         <div className="flex flex-col gap-3 pt-1 lg:flex-row lg:items-center lg:gap-5">
           <SubmitButton failed={state.status === "failed"} locked={token === null} />

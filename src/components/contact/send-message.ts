@@ -17,6 +17,10 @@ import {
 /** A handoff that never settles becomes the failed state. */
 const SEND_LIMIT_MS = 8_000;
 
+/** Rule 3: a body that is not the error JSON uses this sentence. */
+const GLOBAL_ERROR = "errors.global_error.something_went_wrong_on_our_side";
+const GLOBAL_FALLBACK = "Something went wrong on our side. Please try again.";
+
 const contactErrorSchema = z
   .object({
     error: z
@@ -56,6 +60,15 @@ async function personSentence(): Promise<string> {
   return wordingSentence("site.free_ai_check.we_could_not_confirm_that_you", CONTACT_PERSON);
 }
 
+/** The sentence for `message_key`. A missing or unknown body uses the global error sentence. */
+async function failedSentence(key: string): Promise<string> {
+  if (key) {
+    const sentence = await wordingSentence(key, "");
+    if (sentence) return sentence;
+  }
+  return wordingSentence(GLOBAL_ERROR, GLOBAL_FALLBACK);
+}
+
 /** Posts the message. Topic stays on the page; the API does not accept it yet. */
 async function postContact(input: {
   name: string;
@@ -69,7 +82,7 @@ async function postContact(input: {
     headers: {
       accept: "application/json",
       "content-type": "application/json",
-        origin: await visitorSiteOrigin(),
+      origin: await visitorSiteOrigin(),
     },
     body: JSON.stringify({
       name: input.name,
@@ -95,12 +108,7 @@ async function postContact(input: {
     if (field) return { kind: "field", field };
   }
 
-  if (response.status === 429 || code === "rate_limited") {
-    const message = key ? await wordingSentence(key, "") : "";
-    return { kind: "failed", message: message || null };
-  }
-
-  return { kind: "failed", message: null };
+  return { kind: "failed", message: await failedSentence(key) };
 }
 
 function kept(
@@ -163,7 +171,7 @@ export async function sendContactMessage(previous: ContactFormState, formData: F
       }),
     ]);
   } catch {
-    result = { kind: "failed", message: null };
+    result = { kind: "failed", message: await failedSentence("") };
   } finally {
     if (timer) clearTimeout(timer);
   }
