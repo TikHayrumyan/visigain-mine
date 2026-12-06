@@ -1,7 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { backendApiOrigin, backendSiteOrigin } from "@/lib/api/backend";
+import { backendApiOrigin, visitorSiteOrigin } from "@/lib/api/backend";
 import { CONTACT_PERSON } from "@/lib/api/contact-bot";
 import { wordingSentence } from "@/lib/api/wording";
 import {
@@ -69,7 +69,7 @@ async function postContact(input: {
     headers: {
       accept: "application/json",
       "content-type": "application/json",
-      origin: backendSiteOrigin(),
+        origin: await visitorSiteOrigin(),
     },
     body: JSON.stringify({
       name: input.name,

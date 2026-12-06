@@ -1,7 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { backendApiOrigin, backendSiteOrigin } from "@/lib/api/backend";
+import { backendApiOrigin, backendSiteOrigin, visitorSiteOrigin } from "@/lib/api/backend";
 import { waitlistRequestSchema, wordingEntriesSchema, type WaitlistState } from "@/lib/api/categories";
 
 const SEND_LIMIT_MS = 8_000;
@@ -55,7 +55,7 @@ export async function requestBusinessType(_previous: WaitlistState, formData: Fo
       headers: {
         accept: "application/json",
         "content-type": "application/json",
-        origin: backendSiteOrigin(),
+        origin: await visitorSiteOrigin(),
       },
       body: JSON.stringify({
         email: parsed.data.email,

@@ -1,7 +1,7 @@
 import "server-only";
 
 import { z } from "zod";
-import { backendApiOrigin, backendSiteOrigin } from "./backend";
+import { backendApiOrigin, backendSiteOrigin, visitorSiteOrigin } from "./backend";
 import type { CheckFailure, KnownCrawler } from "@/lib/free-tools/result";
 
 const TIMEOUT_MS = 2_500;
@@ -145,7 +145,7 @@ export async function postFreeTool(
       headers: {
         accept: "application/json",
         "content-type": "application/json",
-        origin: backendSiteOrigin(),
+        origin: await visitorSiteOrigin(),
       },
       body: JSON.stringify(body),
       signal: AbortSignal.timeout(SEND_LIMIT_MS),
