@@ -14,7 +14,7 @@ import {
   type MouseEvent,
   type ReactNode,
 } from "react";
-import { InvisibleTurnstile, type TurnstileHandle } from "@/components/security/turnstile";
+import { TurnstileField, type TurnstileHandle } from "@/components/security/turnstile";
 import { FREE_SCAN } from "@/config/navigation";
 import { PRIMARY_BUTTON } from "@/components/ui/button-styles";
 import {
@@ -402,24 +402,12 @@ function NotifyForm({
   const [state, action, pending] = useActionState(requestBusinessType, initialWaitlistState);
   const [asking, setAsking] = useState(false);
   const [issued, setIssued] = useState<IssuedToken | null>(null);
-  const [checkFailed, setCheckFailed] = useState(false);
   const [email, setEmail] = useState("");
   const turnstileRef = useRef<TurnstileHandle>(null);
   const needsTurnstile = bot !== null;
-  const turnstileToken = !checkFailed && issued?.answer === state ? issued.value : null;
-
-  function retryCheck(): void {
-    setCheckFailed(false);
-    setIssued(null);
-    turnstileRef.current?.reset();
-  }
+  const turnstileToken = issued?.answer === state ? issued.value : null;
 
   function retryOrSubmit(event: FormEvent<HTMLFormElement>): void {
-    if (checkFailed) {
-      event.preventDefault();
-      retryCheck();
-      return;
-    }
     submitNotify(event);
     if (!event.defaultPrevented && needsTurnstile) setIssued(null);
   }
@@ -453,24 +441,12 @@ function NotifyForm({
       onSubmit={retryOrSubmit}
     >
       <input type="hidden" name="query" value={query} />
-      {bot ? <input type="hidden" name="botToken" value={turnstileToken ?? ""} /> : null}
       {bot ? (
-        <InvisibleTurnstile
+        <TurnstileField
           siteKey={bot.siteKey}
           action={bot.action}
           ref={turnstileRef}
-          onToken={(token) => {
-            if (token) {
-              setCheckFailed(false);
-              setIssued({ value: token, answer: state });
-              return;
-            }
-            setIssued(null);
-          }}
-          onFailed={() => {
-            setIssued(null);
-            setCheckFailed(true);
-          }}
+          onToken={(token) => setIssued(token ? { value: token, answer: state } : null)}
         />
       ) : null}
       <input
@@ -490,12 +466,11 @@ function NotifyForm({
       />
       <button
         type="submit"
-        disabled={pending || (needsTurnstile && !checkFailed && turnstileToken === null)}
+        disabled={pending || (needsTurnstile && turnstileToken === null)}
         className="inline-flex h-12 w-full items-center justify-center rounded-button border border-line-darken bg-surface px-6 text-body-l text-fg disabled:cursor-default lg:w-auto"
       >
         {notify}
       </button>
-      {checkFailed ? <p className="text-body-s text-grade-f lg:basis-full">{CHECK_FAILED}</p> : null}
       {state.status === "invalid" || state.status === "refused" ? (
         <p className="text-body-s text-grade-f lg:basis-full">{state.message}</p>
       ) : null}
@@ -505,8 +480,6 @@ function NotifyForm({
 
 type IssuedToken = { value: string; answer: WaitlistState };
 
-const CHECK_FAILED = "We could not confirm that you are a person. Please try once more.";
-
 function submitNotify(event: FormEvent<HTMLFormElement>): void {
   const email = event.currentTarget.elements.namedItem("email");
   if (!(email instanceof HTMLInputElement)) return;
@@ -515,7 +488,7 @@ function submitNotify(event: FormEvent<HTMLFormElement>): void {
     event.preventDefault();
     return;
   }
-  const token = event.currentTarget.elements.namedItem("botToken");
+  const token = event.currentTarget.elements.namedItem("cf-turnstile-response");
   if (token instanceof HTMLInputElement && !token.value) event.preventDefault();
 }
 

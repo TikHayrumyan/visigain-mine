@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useActionState, useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useFormStatus } from "react-dom";
-import { InvisibleTurnstile, type TurnstileHandle } from "@/components/security/turnstile";
+import { TurnstileField, type TurnstileHandle } from "@/components/security/turnstile";
 import { PRIMARY_BUTTON } from "@/components/ui/button-styles";
 import { LEGAL_LINKS } from "@/config/navigation";
 import type { GradeDraft } from "@/lib/api/grade-draft";
@@ -34,7 +34,6 @@ export function ScanForm({ draft }: { draft: GradeDraft }) {
   const [state, action, pending] = useActionState(requestGrade, initialGradeState);
   const [clientErrors, setClientErrors] = useState<Partial<Record<GradeField, string>>>({});
   const [issued, setIssued] = useState<IssuedToken | null>(null);
-  const [checkFailed, setCheckFailed] = useState(false);
   const [name, setName] = useState(draft.place?.name || draft.name);
   const [address, setAddress] = useState(draft.place?.address ?? "");
   const [website, setWebsite] = useState(draft.place?.website || draft.website);
@@ -45,7 +44,7 @@ export function ScanForm({ draft }: { draft: GradeDraft }) {
   const [region, setRegion] = useState(draft.defaultState);
   const turnstileRef = useRef<TurnstileHandle>(null);
   const showLocation = !draft.place && (!draft.addressSearch || state.needsLocation);
-  const token = !checkFailed && issued?.answer === state ? issued.value : null;
+  const token = issued?.answer === state ? issued.value : null;
   const shown = (field: GradeField): string | undefined => clientErrors[field] ?? state.errors[field];
 
   useEffect(() => {
@@ -53,19 +52,7 @@ export function ScanForm({ draft }: { draft: GradeDraft }) {
     turnstileRef.current?.reset();
   }, [state]);
 
-  function retryCheck(): void {
-    setCheckFailed(false);
-    setIssued(null);
-    turnstileRef.current?.reset();
-  }
-
   function onSubmit(event: FormEvent<HTMLFormElement>): void {
-    if (checkFailed) {
-      event.preventDefault();
-      retryCheck();
-      return;
-    }
-
     const form = event.currentTarget;
     const values = readValues(form);
     const errors = gradeIssues(values, draft.categories, draft.states, showLocation);
@@ -102,7 +89,6 @@ export function ScanForm({ draft }: { draft: GradeDraft }) {
       <input type="hidden" name="placeId" value={draft.place?.placeId ?? ""} />
       <input type="hidden" name="selection" value={draft.place?.selection ?? ""} />
       <input type="hidden" name="started" value={state.stamp ?? draft.stamp} />
-      <input type="hidden" name="botToken" value={token ?? ""} />
       <input
         type="text"
         name="message"
@@ -252,31 +238,19 @@ export function ScanForm({ draft }: { draft: GradeDraft }) {
       </div>
 
       {draft.bot ? (
-        <InvisibleTurnstile
+        <TurnstileField
           siteKey={draft.bot.siteKey}
           action={draft.bot.action}
           ref={turnstileRef}
-          onToken={(next) => {
-            if (next) {
-              setCheckFailed(false);
-              setIssued({ value: next, answer: state });
-              return;
-            }
-            setIssued(null);
-          }}
-          onFailed={() => {
-            setIssued(null);
-            setCheckFailed(true);
-          }}
+          onToken={(next) => setIssued(next ? { value: next, answer: state } : null)}
         />
       ) : null}
 
       <SubmitButton
         label={draft.copy.button}
         working={draft.copy.working}
-        locked={Boolean(draft.bot) && !checkFailed && token === null}
+        locked={Boolean(draft.bot) && token === null}
       />
-      {checkFailed ? <p className="text-body-s text-grade-f">{draft.copy.checkFailed}</p> : null}
       {shown("form") ? <p className="text-body-s text-grade-f">{shown("form")}</p> : null}
       {draft.place ? (
         <Link href="/" className="text-center text-label-m text-muted hover:text-fg">
@@ -660,7 +634,7 @@ function readValues(form: HTMLFormElement): GradeValues {
     placeId: valueOf(form, "placeId"),
     selection: valueOf(form, "selection"),
     started: valueOf(form, "started"),
-    botToken: valueOf(form, "botToken"),
+    botToken: valueOf(form, "cf-turnstile-response"),
     message: valueOf(form, "message"),
   };
 }

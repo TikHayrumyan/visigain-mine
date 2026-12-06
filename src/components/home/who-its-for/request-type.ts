@@ -37,12 +37,12 @@ async function sentence(key: string, fallback: string): Promise<string> {
   }
 }
 
-/** Asks to be told when a business type is added. `botToken` is the invisible Turnstile token. */
+/** Asks to be told when a business type is added. The token is the Turnstile field `cf-turnstile-response`. */
 export async function requestBusinessType(_previous: WaitlistState, formData: FormData): Promise<WaitlistState> {
   const parsed = waitlistRequestSchema.safeParse({
     email: formData.get("email"),
     query: formData.get("query"),
-    botToken: formData.get("botToken") ?? "",
+    botToken: formData.get("cf-turnstile-response") ?? "",
   });
 
   if (!parsed.success) {

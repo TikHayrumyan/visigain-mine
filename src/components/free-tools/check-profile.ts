@@ -19,7 +19,7 @@ export async function checkProfile(_previous: ProfileCheck | null, formData: For
   const parsed = pickSchema.safeParse({
     placeId: formData.get("placeId"),
     sessionToken: formData.get("sessionToken"),
-    botToken: formData.get("botToken"),
+    botToken: formData.get("cf-turnstile-response"),
   });
 
   if (!parsed.success) return { status: "form" };

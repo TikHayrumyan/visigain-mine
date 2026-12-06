@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useActionState, useEffect, useRef, useState, type FormEvent } from "react";
-import { InvisibleTurnstile, type TurnstileHandle } from "@/components/security/turnstile";
+import { TurnstileField, type TurnstileHandle } from "@/components/security/turnstile";
 import { PRIMARY_BUTTON } from "@/components/ui/button-styles";
 import type { ToolCopy } from "@/lib/free-tools/copy";
 import { failureMessage } from "@/lib/free-tools/failure";
@@ -68,10 +68,9 @@ function CrawlerReport({ result, copy }: { result: CrawlerResult; copy: ToolCopy
 export function CrawlerForm({ siteKey, action, copy }: { siteKey: string; action: string; copy: ToolCopy }) {
   const [state, formAction, pending] = useActionState(checkCrawlers, null);
   const [issued, setIssued] = useState<Issued | null>(null);
-  const [checkFailed, setCheckFailed] = useState(false);
   const [website, setWebsite] = useState("");
   const turnstileRef = useRef<TurnstileHandle>(null);
-  const token = !checkFailed && issued?.answer === state ? issued.value : null;
+  const token = issued?.answer === state ? issued.value : null;
   const message = state && isCheckFailure(state.status) ? state.status : null;
 
   useEffect(() => {
@@ -80,19 +79,7 @@ export function CrawlerForm({ siteKey, action, copy }: { siteKey: string; action
     turnstileRef.current?.reset();
   }, [state]);
 
-  function retryCheck(): void {
-    setCheckFailed(false);
-    setIssued(null);
-    turnstileRef.current?.reset();
-  }
-
   function onSubmit(event: FormEvent<HTMLFormElement>): void {
-    if (checkFailed) {
-      event.preventDefault();
-      retryCheck();
-      return;
-    }
-
     if (!token) {
       event.preventDefault();
       return;
@@ -113,7 +100,6 @@ export function CrawlerForm({ siteKey, action, copy }: { siteKey: string; action
           defaultValue=""
           className="sr-only"
         />
-        <input type="hidden" name="botToken" value={token ?? ""} />
         <div className="flex flex-col gap-1.5">
           <label htmlFor="crawler-website" className="text-label-m text-fg">
             {copy.fieldWebsite}
@@ -138,16 +124,15 @@ export function CrawlerForm({ siteKey, action, copy }: { siteKey: string; action
         <button
           type="submit"
           className={`${PRIMARY_BUTTON} h-12 w-fit px-5`}
-          disabled={pending || (!token && !checkFailed)}
+          disabled={pending || !token}
         >
           {pending ? copy.working : copy.crawlersButton}
         </button>
-        <InvisibleTurnstile
+        <TurnstileField
           siteKey={siteKey}
           action={action}
           ref={turnstileRef}
           onToken={(value) => setIssued(value ? { value, answer: state } : null)}
-          onFailed={() => setCheckFailed(true)}
         />
       </form>
       {state?.status === "ready" ? <CrawlerReport result={state.result} copy={copy} /> : null}

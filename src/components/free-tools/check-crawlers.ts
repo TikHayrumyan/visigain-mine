@@ -14,7 +14,7 @@ export async function checkCrawlers(_previous: CrawlerCheck | null, formData: Fo
 
   if (!website) return { status: "website" };
 
-  const botToken = String(formData.get("botToken") ?? "").trim();
+  const botToken = String(formData.get("cf-turnstile-response") ?? "").trim();
 
   if (!botToken) return { status: "person" };
 

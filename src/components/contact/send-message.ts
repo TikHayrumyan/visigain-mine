@@ -48,7 +48,7 @@ function read(formData: FormData) {
     message: String(formData.get("message") ?? ""),
     topic: String(formData.get("topic") ?? ""),
     website: String(formData.get("website") ?? ""),
-    botToken: String(formData.get("botToken") ?? ""),
+    botToken: String(formData.get("cf-turnstile-response") ?? ""),
   };
 }
 

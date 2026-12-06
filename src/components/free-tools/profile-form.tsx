@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useActionState, useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
-import { InvisibleTurnstile, type TurnstileHandle } from "@/components/security/turnstile";
+import { TurnstileField, type TurnstileHandle } from "@/components/security/turnstile";
 import { PRIMARY_BUTTON } from "@/components/ui/button-styles";
 import { usePlaceSearch } from "@/components/home/hero/use-place-search";
 import type { PlaceSearchSettings, PlaceSuggestion } from "@/lib/api/places";
@@ -82,7 +82,6 @@ export function ProfileForm({
 }) {
   const [state, formAction, pending] = useActionState(checkProfile, null);
   const [issued, setIssued] = useState<Issued | null>(null);
-  const [checkFailed, setCheckFailed] = useState(false);
   const [query, setQuery] = useState("");
   const [picked, setPicked] = useState<Picked | null>(null);
   const [active, setActive] = useState(0);
@@ -96,7 +95,7 @@ export function ProfileForm({
   const waiting = longEnough && places.pending;
   const open = picked === null && !closed && suggestions.length > 0;
   const current = Math.min(active, Math.max(suggestions.length - 1, 0));
-  const token = !checkFailed && issued?.answer === state ? issued.value : null;
+  const token = issued?.answer === state ? issued.value : null;
   const message = state && isCheckFailure(state.status) ? state.status : null;
   const pickedName = picked?.name ?? "";
   const pickedAddress = picked?.address ?? "";
@@ -106,12 +105,6 @@ export function ProfileForm({
 
     turnstileRef.current?.reset();
   }, [state]);
-
-  function retryCheck(): void {
-    setCheckFailed(false);
-    setIssued(null);
-    turnstileRef.current?.reset();
-  }
 
   function choose(suggestion: PlaceSuggestion): void {
     const sessionToken = places.currentSession();
@@ -154,12 +147,6 @@ export function ProfileForm({
   }
 
   function onSubmit(event: FormEvent<HTMLFormElement>): void {
-    if (checkFailed) {
-      event.preventDefault();
-      retryCheck();
-      return;
-    }
-
     if (!token || !picked) {
       event.preventDefault();
       return;
@@ -180,7 +167,6 @@ export function ProfileForm({
           defaultValue=""
           className="sr-only"
         />
-        <input type="hidden" name="botToken" value={token ?? ""} />
         <input type="hidden" name="placeId" value={picked?.placeId ?? ""} />
         <input type="hidden" name="sessionToken" value={picked?.sessionToken ?? ""} />
         <div className="relative flex flex-col gap-1.5">
@@ -239,16 +225,15 @@ export function ProfileForm({
         <button
           type="submit"
           className={`${PRIMARY_BUTTON} h-12 w-fit px-5`}
-          disabled={pending || !picked || (!token && !checkFailed)}
+          disabled={pending || !picked || !token}
         >
           {pending ? copy.working : copy.profileButton}
         </button>
-        <InvisibleTurnstile
+        <TurnstileField
           siteKey={siteKey}
           action={action}
           ref={turnstileRef}
           onToken={(value) => setIssued(value ? { value, answer: state } : null)}
-          onFailed={() => setCheckFailed(true)}
         />
       </form>
       {state?.status === "ready" ? (

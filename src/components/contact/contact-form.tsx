@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useActionState, useEffect, useRef, useState, type FormEvent } from "react";
 import { useFormStatus } from "react-dom";
-import { InvisibleTurnstile, type TurnstileHandle } from "@/components/security/turnstile";
+import { TurnstileField, type TurnstileHandle } from "@/components/security/turnstile";
 import { COMPANY } from "@/config/navigation";
 import { PRIMARY_BUTTON } from "@/components/ui/button-styles";
 import { sendContactMessage } from "./send-message";
@@ -29,11 +29,10 @@ function inputClass(invalid: boolean): string {
 }
 
 /** The contact form. Typed fields stay in state, so a failed person check does not wipe them. */
-export function ContactForm({ siteKey, personSentence }: { siteKey: string; personSentence: string }) {
+export function ContactForm({ siteKey }: { siteKey: string }) {
   const [state, formAction] = useActionState(sendContactMessage, initialContactState);
   const [touched, setTouched] = useState<Partial<Record<FieldName, string | null>>>({});
   const [issued, setIssued] = useState<IssuedToken | null>(null);
-  const [checkFailed, setCheckFailed] = useState(false);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState("");
@@ -41,7 +40,7 @@ export function ContactForm({ siteKey, personSentence }: { siteKey: string; pers
   const [seenGeneration, setSeenGeneration] = useState(state.generation);
   const turnstileRef = useRef<TurnstileHandle>(null);
   const sent = state.status === "sent" && state.sent ? state.sent : null;
-  const token = !checkFailed && issued?.answer === state ? issued.value : null;
+  const token = issued?.answer === state ? issued.value : null;
 
   if (state.generation !== seenGeneration) {
     setSeenGeneration(state.generation);
@@ -67,19 +66,7 @@ export function ContactForm({ siteKey, personSentence }: { siteKey: string; pers
     turnstileRef.current?.reset();
   }, [state]);
 
-  function retryCheck(): void {
-    setCheckFailed(false);
-    setIssued(null);
-    turnstileRef.current?.reset();
-  }
-
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
-    if (checkFailed) {
-      event.preventDefault();
-      retryCheck();
-      return;
-    }
-
     if (!token) {
       event.preventDefault();
       return;
@@ -142,7 +129,6 @@ export function ContactForm({ siteKey, personSentence }: { siteKey: string; pers
           defaultValue=""
           className="sr-only"
         />
-        <input type="hidden" name="botToken" value={token ?? ""} />
         {state.status === "failed" ? (
           <div role="alert" className="flex gap-3 rounded-[14px] bg-danger-soft px-4 py-3.5">
             <span className="mt-1.5 size-2 shrink-0 rounded-full bg-grade-f" aria-hidden />
@@ -228,25 +214,14 @@ export function ContactForm({ siteKey, personSentence }: { siteKey: string; pers
           ) : null}
         </div>
 
-        <InvisibleTurnstile
+        <TurnstileField
           siteKey={siteKey}
           ref={turnstileRef}
-          onToken={(next) => {
-            if (next) {
-              setCheckFailed(false);
-              setIssued({ value: next, answer: state });
-              return;
-            }
-            setIssued(null);
-          }}
-          onFailed={() => {
-            setIssued(null);
-            setCheckFailed(true);
-          }}
+          onToken={(next) => setIssued(next ? { value: next, answer: state } : null)}
         />
 
         <div className="flex flex-col gap-3 pt-1 lg:flex-row lg:items-center lg:gap-5">
-          <SubmitButton failed={state.status === "failed"} locked={!checkFailed && token === null} />
+          <SubmitButton failed={state.status === "failed"} locked={token === null} />
           <p className="min-w-0 text-body-s text-muted lg:flex-1">
             By submitting this form you agree that we may use what you send to reply to you, as our{" "}
             <Link
@@ -258,7 +233,6 @@ export function ContactForm({ siteKey, personSentence }: { siteKey: string; pers
             describes.
           </p>
         </div>
-        {checkFailed ? <p className="text-body-s text-grade-f">{personSentence}</p> : null}
         {state.status === "refused" && state.formMessage ? (
           <p className="text-body-s text-grade-f">{state.formMessage}</p>
         ) : null}

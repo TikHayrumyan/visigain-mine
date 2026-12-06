@@ -122,5 +122,4 @@ export const gradeCopy = {
   collect: "What we collect on this form and why:",
   weekly:
     "One free grade per website each week. We use your email only to send the grade, unless you check the second box.",
-  checkFailed: "We could not confirm that you are a person. Please try once more.",
 } as const;

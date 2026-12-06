@@ -146,7 +146,6 @@ export async function gradePage(query: GradeQuery): Promise<GradePage> {
         marketing: consent?.marketing ?? gradeCopy.marketing,
         collect: wording(entries, "site.scan.what_we_collect_on_this_form", gradeCopy.collect),
         weekly: wording(entries, "site.scan.one_free_grade_per_website_each", gradeCopy.weekly),
-        checkFailed: wording(entries, "site.free_ai_check.we_could_not_confirm_that_you", gradeCopy.checkFailed),
       },
     },
   };

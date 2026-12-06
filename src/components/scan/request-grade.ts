@@ -52,7 +52,7 @@ function readValues(formData: FormData): GradeValues {
     placeId: String(formData.get("placeId") ?? ""),
     selection: String(formData.get("selection") ?? ""),
     started: String(formData.get("started") ?? ""),
-    botToken: String(formData.get("botToken") ?? ""),
+    botToken: String(formData.get("cf-turnstile-response") ?? ""),
     message: String(formData.get("message") ?? ""),
   };
 }
