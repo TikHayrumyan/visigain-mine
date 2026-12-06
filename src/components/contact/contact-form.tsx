@@ -28,17 +28,29 @@ function inputClass(invalid: boolean): string {
   }`;
 }
 
-/** The contact form. Fields stay uncontrolled; Zod checks them, and the server action sends. */
+/** The contact form. Typed fields stay in state, so a failed person check does not wipe them. */
 export function ContactForm({ siteKey, personSentence }: { siteKey: string; personSentence: string }) {
   const [state, formAction] = useActionState(sendContactMessage, initialContactState);
   const [touched, setTouched] = useState<Partial<Record<FieldName, string | null>>>({});
   const [issued, setIssued] = useState<IssuedToken | null>(null);
   const [checkFailed, setCheckFailed] = useState(false);
-  const [widgetKey, setWidgetKey] = useState(0);
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [message, setMessage] = useState("");
+  const [topic, setTopic] = useState(initialContactState.topic);
+  const [seenGeneration, setSeenGeneration] = useState(state.generation);
   const turnstileRef = useRef<TurnstileHandle>(null);
   const sent = state.status === "sent" && state.sent ? state.sent : null;
-  const topic = state.values?.topic ?? state.topic;
   const token = !checkFailed && issued?.answer === state ? issued.value : null;
+
+  if (state.generation !== seenGeneration) {
+    setSeenGeneration(state.generation);
+    setName("");
+    setEmail("");
+    setMessage("");
+    setTopic(state.topic);
+    setTouched({});
+  }
 
   const shown = (field: FieldName): string | undefined => {
     if (Object.hasOwn(touched, field)) return touched[field] ?? undefined;
@@ -58,7 +70,8 @@ export function ContactForm({ siteKey, personSentence }: { siteKey: string; pers
   function retryCheck(): void {
     setCheckFailed(false);
     setIssued(null);
-    setWidgetKey((key) => key + 1);
+    turnstileRef.current?.reset();
+    turnstileRef.current?.execute();
   }
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -152,11 +165,12 @@ export function ContactForm({ siteKey, personSentence }: { siteKey: string; pers
           name="name"
           label="Your name"
           error={shown("name")}
-          defaultValue={state.values?.name}
+          value={name}
           placeholder="Jane Cooper"
           autoComplete="name"
           onBlur={(value) => reveal("name", value)}
           onChange={(value) => {
+            setName(value);
             if (shown("name")) reveal("name", value);
           }}
         />
@@ -166,12 +180,13 @@ export function ContactForm({ siteKey, personSentence }: { siteKey: string; pers
           label="Your email"
           error={shown("email")}
           hint="We reply here."
-          defaultValue={state.values?.email}
+          value={email}
           placeholder="you@yourbusiness.com"
           type="email"
           autoComplete="email"
           onBlur={(value) => reveal("email", value)}
           onChange={(value) => {
+            setEmail(value);
             if (shown("email")) reveal("email", value);
           }}
         />
@@ -182,7 +197,7 @@ export function ContactForm({ siteKey, personSentence }: { siteKey: string; pers
           </legend>
           <div className="flex flex-wrap gap-2" role="radiogroup" aria-labelledby="contact-topic">
             {TOPICS.map((item) => (
-              <TopicChip key={item} topic={item} defaultChecked={item === topic} />
+              <TopicChip key={item} topic={item} checked={item === topic} onSelect={() => setTopic(item)} />
             ))}
           </div>
         </fieldset>
@@ -194,13 +209,14 @@ export function ContactForm({ siteKey, personSentence }: { siteKey: string; pers
           <textarea
             id="contact-message"
             name="message"
-            defaultValue={state.values?.message}
+            value={message}
             placeholder="How can we help?"
             rows={5}
             aria-invalid={shown("message") ? true : undefined}
             aria-describedby={shown("message") ? "contact-message-error" : undefined}
             onBlur={(event) => reveal("message", event.target.value)}
             onChange={(event) => {
+              setMessage(event.target.value);
               if (shown("message")) reveal("message", event.target.value);
             }}
             className={`${inputClass(Boolean(shown("message")))} h-40 resize-none py-3.5`}
@@ -213,7 +229,6 @@ export function ContactForm({ siteKey, personSentence }: { siteKey: string; pers
         </div>
 
         <InvisibleTurnstile
-          key={widgetKey}
           siteKey={siteKey}
           handleRef={turnstileRef}
           onToken={(next) => {
@@ -279,10 +294,10 @@ function ResetButton() {
   );
 }
 
-function TopicChip({ topic, defaultChecked }: { topic: Topic; defaultChecked: boolean }) {
+function TopicChip({ topic, checked, onSelect }: { topic: Topic; checked: boolean; onSelect: () => void }) {
   return (
     <label className="cursor-pointer rounded-full border border-line bg-surface px-3.5 py-2 text-body-m text-fg focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ink has-checked:border-ink has-checked:bg-ink has-checked:text-surface">
-      <input type="radio" name="topic" value={topic} defaultChecked={defaultChecked} className="sr-only" />
+      <input type="radio" name="topic" value={topic} checked={checked} onChange={onSelect} className="sr-only" />
       {topic}
     </label>
   );
@@ -294,7 +309,7 @@ function Field({
   label,
   error,
   hint,
-  defaultValue,
+  value,
   placeholder,
   type = "text",
   autoComplete,
@@ -306,7 +321,7 @@ function Field({
   label: string;
   error?: string;
   hint?: string;
-  defaultValue?: string;
+  value: string;
   placeholder: string;
   type?: "text" | "email";
   autoComplete: string;
@@ -323,7 +338,7 @@ function Field({
         id={id}
         name={name}
         type={type}
-        defaultValue={defaultValue}
+        value={value}
         placeholder={placeholder}
         autoComplete={autoComplete}
         aria-invalid={error ? true : undefined}

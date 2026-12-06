@@ -403,7 +403,7 @@ function NotifyForm({
   const [asking, setAsking] = useState(false);
   const [issued, setIssued] = useState<IssuedToken | null>(null);
   const [checkFailed, setCheckFailed] = useState(false);
-  const [widgetKey, setWidgetKey] = useState(0);
+  const [email, setEmail] = useState("");
   const turnstileRef = useRef<TurnstileHandle>(null);
   const needsTurnstile = bot !== null;
   const turnstileToken = !checkFailed && issued?.answer === state ? issued.value : null;
@@ -411,7 +411,8 @@ function NotifyForm({
   function retryCheck(): void {
     setCheckFailed(false);
     setIssued(null);
-    setWidgetKey((key) => key + 1);
+    turnstileRef.current?.reset();
+    turnstileRef.current?.execute();
   }
 
   function retryOrSubmit(event: FormEvent<HTMLFormElement>): void {
@@ -456,7 +457,6 @@ function NotifyForm({
       {bot ? <input type="hidden" name="botToken" value={turnstileToken ?? ""} /> : null}
       {bot ? (
         <InvisibleTurnstile
-          key={widgetKey}
           siteKey={bot.siteKey}
           action={bot.action}
           handleRef={turnstileRef}
@@ -482,7 +482,11 @@ function NotifyForm({
         aria-label="Email address"
         aria-invalid={state.status === "invalid" || undefined}
         autoFocus
-        onChange={(event) => event.currentTarget.setCustomValidity("")}
+        value={email}
+        onChange={(event) => {
+          setEmail(event.target.value);
+          event.currentTarget.setCustomValidity("");
+        }}
         className="h-12 w-full rounded-pill border border-line-darken bg-surface px-4 text-base text-fg outline-none placeholder:text-faint focus:border-green lg:w-56 lg:text-body-l"
       />
       <button

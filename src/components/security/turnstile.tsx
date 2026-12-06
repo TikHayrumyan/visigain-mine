@@ -45,9 +45,8 @@ function widgetSiteKey(siteKey: string): string {
 }
 
 /**
- * Hidden check. Cloudflare no longer accepts size "invisible": the widget stays
- * hidden unless it has to ask for a click. The token is taken when the widget
- * mounts, and the parent asks again after every answer, because each token works once.
+ * Hidden check. The widget is created once for this container.
+ * Recreating it when the script became ready removed the live widget before its token arrived.
  */
 export function InvisibleTurnstile({
   siteKey,
@@ -63,61 +62,69 @@ export function InvisibleTurnstile({
   onFailed: () => void;
 }) {
   const holder = useRef<HTMLDivElement>(null);
+  const widgetId = useRef<string | null>(null);
   const [scriptReady, setScriptReady] = useState(false);
-  const publish = useEffectEvent((token: string | null) => {
-    onToken(token);
-  });
-  const fail = useEffectEvent(() => {
-    onFailed();
+
+  const start = useEffectEvent(() => {
+    if (widgetId.current) return;
+
+    const api = turnstileApi();
+    const node = holder.current;
+    if (!api || !node) return;
+
+    let id: string;
+    try {
+      id = api.render(node, {
+        sitekey: widgetSiteKey(siteKey),
+        ...(action ? { action } : {}),
+        appearance: "interaction-only",
+        execution: "execute",
+        callback: (token) => onToken(token),
+        "error-callback": () => onFailed(),
+        "expired-callback": () => {
+          onToken(null);
+          const current = widgetId.current;
+          if (current) api.execute(current);
+        },
+      });
+    } catch {
+      onFailed();
+      return;
+    }
+
+    widgetId.current = id;
+    handleRef.current = {
+      execute: () => {
+        const current = widgetId.current;
+        if (!current) return false;
+        api.execute(current);
+        return true;
+      },
+      reset: () => {
+        const current = widgetId.current;
+        if (current) api.reset(current);
+      },
+    };
+
+    // A strict-mode replay removes this widget before the task runs, so the first one is not executed.
+    queueMicrotask(() => {
+      if (widgetId.current !== id) return;
+      api.execute(id);
+    });
   });
 
   useEffect(() => {
-    const node = holder.current;
-    if (!node) return;
-    let removed = false;
-    let id: string | null = null;
-
-    const start = () => {
-      const api = turnstileApi();
-      if (removed || id || !api) return;
-      try {
-        id = api.render(node, {
-          sitekey: widgetSiteKey(siteKey),
-          ...(action ? { action } : {}),
-          appearance: "interaction-only",
-          execution: "execute",
-          callback: (token) => publish(token),
-          "error-callback": () => fail(),
-          "expired-callback": () => {
-            publish(null);
-            if (id) api.execute(id);
-          },
-        });
-      } catch {
-        fail();
-        return;
-      }
-      handleRef.current = {
-        execute: () => {
-          if (!id) return false;
-          api.execute(id);
-          return true;
-        },
-        reset: () => {
-          if (id) api.reset(id);
-        },
-      };
-      api.execute(id);
-    };
+    if (!scriptReady) return;
 
     start();
 
     return () => {
-      removed = true;
+      const id = widgetId.current;
+      widgetId.current = null;
       handleRef.current = null;
       if (id) turnstileApi()?.remove(id);
     };
-  }, [action, handleRef, scriptReady, siteKey]);
+  }, [handleRef, scriptReady]);
 
   return (
     <>

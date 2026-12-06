@@ -69,7 +69,7 @@ export function CrawlerForm({ siteKey, action, copy }: { siteKey: string; action
   const [state, formAction, pending] = useActionState(checkCrawlers, null);
   const [issued, setIssued] = useState<Issued | null>(null);
   const [checkFailed, setCheckFailed] = useState(false);
-  const [widgetKey, setWidgetKey] = useState(0);
+  const [website, setWebsite] = useState("");
   const turnstileRef = useRef<TurnstileHandle>(null);
   const token = !checkFailed && issued?.answer === state ? issued.value : null;
   const message = state && isCheckFailure(state.status) ? state.status : null;
@@ -84,7 +84,8 @@ export function CrawlerForm({ siteKey, action, copy }: { siteKey: string; action
   function retryCheck(): void {
     setCheckFailed(false);
     setIssued(null);
-    setWidgetKey((key) => key + 1);
+    turnstileRef.current?.reset();
+    turnstileRef.current?.execute();
   }
 
   function onSubmit(event: FormEvent<HTMLFormElement>): void {
@@ -121,6 +122,8 @@ export function CrawlerForm({ siteKey, action, copy }: { siteKey: string; action
             inputMode="url"
             autoComplete="url"
             required
+            value={website}
+            onChange={(event) => setWebsite(event.target.value)}
             className={FIELD}
           />
         </div>
@@ -137,7 +140,6 @@ export function CrawlerForm({ siteKey, action, copy }: { siteKey: string; action
           {pending ? copy.working : copy.crawlersButton}
         </button>
         <InvisibleTurnstile
-          key={widgetKey}
           siteKey={siteKey}
           action={action}
           handleRef={turnstileRef}

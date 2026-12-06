@@ -35,7 +35,12 @@ export function ScanForm({ draft }: { draft: GradeDraft }) {
   const [clientErrors, setClientErrors] = useState<Partial<Record<GradeField, string>>>({});
   const [issued, setIssued] = useState<IssuedToken | null>(null);
   const [checkFailed, setCheckFailed] = useState(false);
-  const [widgetKey, setWidgetKey] = useState(0);
+  const [name, setName] = useState(draft.place?.name || draft.name);
+  const [address, setAddress] = useState(draft.place?.address ?? "");
+  const [website, setWebsite] = useState(draft.place?.website || draft.website);
+  const [email, setEmail] = useState("");
+  const [consent, setConsent] = useState(false);
+  const [marketing, setMarketing] = useState(false);
   const [city, setCity] = useState("");
   const [region, setRegion] = useState(draft.defaultState);
   const turnstileRef = useRef<TurnstileHandle>(null);
@@ -52,7 +57,8 @@ export function ScanForm({ draft }: { draft: GradeDraft }) {
   function retryCheck(): void {
     setCheckFailed(false);
     setIssued(null);
-    setWidgetKey((key) => key + 1);
+    turnstileRef.current?.reset();
+    turnstileRef.current?.execute();
   }
 
   function onSubmit(event: FormEvent<HTMLFormElement>): void {
@@ -120,9 +126,12 @@ export function ScanForm({ draft }: { draft: GradeDraft }) {
         label={draft.copy.fieldName}
         placeholder="Sunrise Dental"
         error={shown("name")}
-        defaultValue={draft.place?.name || draft.name}
+        value={name}
         autoComplete="organization"
-        onChange={() => setClientErrors((current) => ({ ...current, name: undefined }))}
+        onChange={(value) => {
+          setName(value);
+          setClientErrors((current) => ({ ...current, name: undefined }));
+        }}
       />
 
       {draft.place ? (
@@ -132,9 +141,12 @@ export function ScanForm({ draft }: { draft: GradeDraft }) {
           label={draft.copy.fieldAddress}
           placeholder="100 Example Blvd, Pasadena, CA 91101"
           error={shown("address")}
-          defaultValue={draft.place.address}
+          value={address}
           autoComplete="street-address"
-          onChange={() => setClientErrors((current) => ({ ...current, address: undefined }))}
+          onChange={(value) => {
+            setAddress(value);
+            setClientErrors((current) => ({ ...current, address: undefined }));
+          }}
         />
       ) : draft.addressSearch ? (
         <AddressField
@@ -159,11 +171,22 @@ export function ScanForm({ draft }: { draft: GradeDraft }) {
             label="City"
             placeholder="Santa Monica"
             error={shown("city")}
-            defaultValue={city}
+            value={city}
             autoComplete="address-level2"
-            onChange={() => setClientErrors((current) => ({ ...current, city: undefined }))}
+            onChange={(value) => {
+              setCity(value);
+              setClientErrors((current) => ({ ...current, city: undefined }));
+            }}
           />
-          <StateField states={draft.states} defaultState={region} error={shown("state")} />
+          <StateField
+            states={draft.states}
+            value={region}
+            error={shown("state")}
+            onChange={(value) => {
+              setRegion(value);
+              setClientErrors((current) => ({ ...current, state: undefined }));
+            }}
+          />
         </div>
       ) : null}
 
@@ -181,10 +204,13 @@ export function ScanForm({ draft }: { draft: GradeDraft }) {
         label={draft.copy.fieldWebsite}
         placeholder="yourbusiness.com"
         error={shown("website")}
-        defaultValue={draft.place?.website || draft.website}
+        value={website}
         autoComplete="url"
         note={draft.place?.websiteOptional ? draft.copy.noWebsite : undefined}
-        onChange={() => setClientErrors((current) => ({ ...current, website: undefined }))}
+        onChange={(value) => {
+          setWebsite(value);
+          setClientErrors((current) => ({ ...current, website: undefined }));
+        }}
       />
       <Field
         id="scan-email"
@@ -193,17 +219,25 @@ export function ScanForm({ draft }: { draft: GradeDraft }) {
         placeholder="you@yourbusiness.com"
         type="email"
         error={shown("email")}
+        value={email}
         autoComplete="email"
-        onChange={() => setClientErrors((current) => ({ ...current, email: undefined }))}
+        onChange={(value) => {
+          setEmail(value);
+          setClientErrors((current) => ({ ...current, email: undefined }));
+        }}
       />
 
       <div className="flex flex-col gap-1 py-1">
         <label className="flex cursor-pointer items-center gap-2">
           <Box
             name="consent"
+            checked={consent}
             invalid={Boolean(shown("consent"))}
             describedBy={shown("consent") ? "scan-consent-error" : undefined}
-            onChange={() => setClientErrors((current) => ({ ...current, consent: undefined }))}
+            onChange={(checked) => {
+              setConsent(checked);
+              setClientErrors((current) => ({ ...current, consent: undefined }));
+            }}
           />
           <ConsentText sentence={draft.copy.consent} />
         </label>
@@ -213,14 +247,13 @@ export function ScanForm({ draft }: { draft: GradeDraft }) {
           </p>
         ) : null}
         <label className="flex cursor-pointer items-center gap-2">
-          <Box name="marketing" />
+          <Box name="marketing" checked={marketing} onChange={setMarketing} />
           <span className="min-w-0 flex-1 text-body-m text-fg">{draft.copy.marketing}</span>
         </label>
       </div>
 
       {draft.bot ? (
         <InvisibleTurnstile
-          key={widgetKey}
           siteKey={draft.bot.siteKey}
           action={draft.bot.action}
           handleRef={turnstileRef}
@@ -474,12 +507,14 @@ function CategoryField({
 
 function StateField({
   states,
-  defaultState,
+  value,
   error,
+  onChange,
 }: {
   states: readonly string[];
-  defaultState: string;
+  value: string;
   error?: string;
+  onChange: (value: string) => void;
 }) {
   return (
     <div className="flex flex-col gap-1.5">
@@ -489,8 +524,9 @@ function StateField({
       <select
         id="scan-state"
         name="state"
-        defaultValue={defaultState}
+        value={value}
         aria-invalid={error ? true : undefined}
+        onChange={(event) => onChange(event.target.value)}
         className={inputClass(Boolean(error))}
       >
         {states.map((state) => (
@@ -520,23 +556,26 @@ function SubmitButton({ label, working, locked }: { label: string; working: stri
 
 function Box({
   name,
+  checked,
   invalid,
   describedBy,
   onChange,
 }: {
   name: string;
+  checked: boolean;
   invalid?: boolean;
   describedBy?: string;
-  onChange?: () => void;
+  onChange: (checked: boolean) => void;
 }) {
   return (
     <span className="grid size-8 shrink-0 place-items-center">
       <input
         type="checkbox"
         name={name}
+        checked={checked}
         aria-invalid={invalid ? true : undefined}
         aria-describedby={describedBy}
-        onChange={onChange}
+        onChange={(event) => onChange(event.target.checked)}
         className="peer col-start-1 row-start-1 size-5.5 appearance-none rounded-lg border border-line-darken bg-surface checked:border-ink checked:bg-ink"
       />
       <svg
@@ -563,7 +602,7 @@ function Field({
   label,
   placeholder,
   error,
-  defaultValue,
+  value,
   type = "text",
   autoComplete,
   note,
@@ -574,11 +613,11 @@ function Field({
   label: string;
   placeholder: string;
   error?: string;
-  defaultValue?: string;
+  value: string;
   type?: "text" | "email";
   autoComplete: string;
   note?: string;
-  onChange?: () => void;
+  onChange: (value: string) => void;
 }) {
   return (
     <div className="flex flex-col gap-1.5">
@@ -589,12 +628,12 @@ function Field({
         id={id}
         name={name}
         type={type}
-        defaultValue={defaultValue}
+        value={value}
         placeholder={placeholder}
         autoComplete={autoComplete}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? `${id}-error` : undefined}
-        onChange={onChange}
+        onChange={(event) => onChange(event.target.value)}
         className={inputClass(Boolean(error))}
       />
       {note ? <p className="text-body-s text-muted">{note}</p> : null}

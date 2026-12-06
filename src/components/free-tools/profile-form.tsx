@@ -83,7 +83,6 @@ export function ProfileForm({
   const [state, formAction, pending] = useActionState(checkProfile, null);
   const [issued, setIssued] = useState<Issued | null>(null);
   const [checkFailed, setCheckFailed] = useState(false);
-  const [widgetKey, setWidgetKey] = useState(0);
   const [query, setQuery] = useState("");
   const [picked, setPicked] = useState<Picked | null>(null);
   const [active, setActive] = useState(0);
@@ -112,7 +111,8 @@ export function ProfileForm({
   function retryCheck(): void {
     setCheckFailed(false);
     setIssued(null);
-    setWidgetKey((key) => key + 1);
+    turnstileRef.current?.reset();
+    turnstileRef.current?.execute();
   }
 
   function choose(suggestion: PlaceSuggestion): void {
@@ -241,7 +241,6 @@ export function ProfileForm({
           {pending ? copy.working : copy.profileButton}
         </button>
         <InvisibleTurnstile
-          key={widgetKey}
           siteKey={siteKey}
           action={action}
           handleRef={turnstileRef}
