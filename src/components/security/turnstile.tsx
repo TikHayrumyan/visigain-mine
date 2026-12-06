@@ -1,21 +1,33 @@
 "use client";
 
-import { Turnstile, type TurnstileInstance } from "@marsidev/react-turnstile";
-import { forwardRef } from "react";
+import {
+  Turnstile,
+  type TurnstileInstance,
+} from "@marsidev/react-turnstile";
+import type { Ref } from "react";
 
 export type TurnstileHandle = TurnstileInstance;
 
 type TurnstileFieldProps = {
+  ref?: Ref<TurnstileHandle>;
   siteKey: string;
   action?: string;
   onToken: (token: string | null) => void;
   onFailed: () => void;
 };
 
-export const InvisibleTurnstile = forwardRef<TurnstileHandle, TurnstileFieldProps>(function InvisibleTurnstile(
-  { siteKey, action, onToken, onFailed },
+export function InvisibleTurnstile({
   ref,
-) {
+  siteKey,
+  action,
+  onToken,
+  onFailed,
+}: TurnstileFieldProps) {
+  function handleError() {
+    onToken(null);
+    onFailed();
+  }
+
   return (
     <Turnstile
       ref={ref}
@@ -25,12 +37,12 @@ export const InvisibleTurnstile = forwardRef<TurnstileHandle, TurnstileFieldProp
         appearance: "interaction-only",
         responseField: false,
       }}
-      onSuccess={(token) => onToken(token)}
-      onExpire={() => onToken(null)}
-      onError={() => {
-        onToken(null);
-        onFailed();
+      scriptOptions={{
+        onError: handleError,
       }}
+      onSuccess={onToken}
+      onExpire={() => onToken(null)}
+      onError={handleError}
     />
   );
-});
+}
