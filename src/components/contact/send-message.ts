@@ -60,11 +60,12 @@ async function failedSentence(key: string): Promise<string> {
   return wordingSentence(GLOBAL_ERROR, GLOBAL_FALLBACK);
 }
 
-/** Posts the message. Topic stays on the page; the API does not accept it yet. */
+/** Posts the message. `topic` is the selected chip label. */
 async function postContact(input: {
   name: string;
   email: string;
   message: string;
+  topic: string;
   website: string;
   botToken: string;
 }): Promise<PostResult> {
@@ -78,6 +79,7 @@ async function postContact(input: {
       name: input.name,
       email: input.email,
       message: input.message,
+      topic: input.topic,
       website: input.website,
       botToken: input.botToken,
     }),
@@ -147,6 +149,7 @@ export async function sendContactMessage(previous: ContactFormState, formData: F
         name: parsed.data.name,
         email: parsed.data.email,
         message: parsed.data.message,
+        topic: parsed.data.topic,
         website: raw.website,
         botToken: readBotToken(formData),
       }),
