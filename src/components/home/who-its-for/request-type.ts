@@ -1,7 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { backendApiOrigin, backendSiteOrigin } from "@/lib/api/backend";
+import { backendApiOrigin } from "@/lib/api/backend";
 import { readBotToken } from "@/lib/turnstile";
 import { waitlistRequestSchema, wordingEntriesSchema, type WaitlistState } from "@/lib/api/categories";
 
@@ -23,7 +23,7 @@ function wordingNamespace(key: string): string {
 async function sentence(key: string, fallback: string): Promise<string> {
   try {
     const response = await fetch(`${backendApiOrigin()}/api/v1/wordings?locale=en&ns=${wordingNamespace(key)}`, {
-      headers: { accept: "application/json", origin: backendSiteOrigin() },
+      headers: { accept: "application/json" },
       signal: AbortSignal.timeout(SEND_LIMIT_MS),
       next: { revalidate: 60 },
     });
@@ -66,7 +66,6 @@ export async function requestBusinessType(_previous: WaitlistState, formData: Fo
       headers: {
         accept: "application/json",
         "content-type": "application/json",
-        origin: backendSiteOrigin(),
       },
       body: JSON.stringify({
         email: parsed.data.email,

@@ -1,4 +1,4 @@
-import { backendApiOrigin, backendSiteOrigin } from "@/lib/api/backend";
+import { backendApiOrigin } from "@/lib/api/backend";
 import { addressSelectionSchema, placePickRequestSchema } from "@/lib/api/places";
 
 const SELECT_TIMEOUT_MS = 8_000;
@@ -42,7 +42,6 @@ export async function POST(request: Request): Promise<Response> {
       headers: {
         accept: "application/json",
         "content-type": "application/json",
-        origin: backendSiteOrigin(),
       },
       body: JSON.stringify(parsed.data),
       signal: AbortSignal.timeout(SELECT_TIMEOUT_MS),

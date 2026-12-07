@@ -1,4 +1,4 @@
-import { backendApiOrigin, backendSiteOrigin } from "@/lib/api/backend";
+import { backendApiOrigin } from "@/lib/api/backend";
 import { placeSearchRequestSchema, placeSearchResponseSchema } from "@/lib/api/places";
 
 const SEARCH_TIMEOUT_MS = 8_000;
@@ -45,7 +45,6 @@ export async function POST(request: Request): Promise<Response> {
       headers: {
         accept: "application/json",
         "content-type": "application/json",
-        origin: backendSiteOrigin(),
       },
       body: JSON.stringify(parsed.data),
       signal: AbortSignal.timeout(SEARCH_TIMEOUT_MS),

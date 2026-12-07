@@ -1,7 +1,7 @@
 import "server-only";
 
 import { z } from "zod";
-import { backendApiOrigin, backendSiteOrigin } from "./backend";
+import { backendApiOrigin } from "./backend";
 
 const TIMEOUT_MS = 2_500;
 
@@ -40,7 +40,7 @@ const opinionSchema = z.object({ gradeOpinionLine: z.string().min(1) }).passthro
 export async function gradeOpinion(): Promise<string | null> {
   try {
     const response = await fetch(`${backendApiOrigin()}/api/v1/legal/lines`, {
-      headers: { accept: "application/json", origin: backendSiteOrigin() },
+      headers: { accept: "application/json" },
       signal: AbortSignal.timeout(TIMEOUT_MS),
       next: { revalidate: 60 },
     });
@@ -59,7 +59,7 @@ export async function gradeOpinion(): Promise<string | null> {
 export async function gradeConsent(): Promise<{ freeScan: string; marketing: string } | null> {
   try {
     const response = await fetch(`${backendApiOrigin()}/api/v1/legal/lines`, {
-      headers: { accept: "application/json", origin: backendSiteOrigin() },
+      headers: { accept: "application/json" },
       signal: AbortSignal.timeout(TIMEOUT_MS),
       next: { revalidate: 60 },
     });
@@ -80,7 +80,7 @@ export async function gradeConsent(): Promise<{ freeScan: string; marketing: str
 export async function liveLegalNotice(): Promise<LegalNotice | null> {
   try {
     const response = await fetch(`${backendApiOrigin()}/api/v1/legal/lines`, {
-      headers: { accept: "application/json", origin: backendSiteOrigin() },
+      headers: { accept: "application/json" },
       signal: AbortSignal.timeout(TIMEOUT_MS),
       next: { revalidate: 60 },
     });

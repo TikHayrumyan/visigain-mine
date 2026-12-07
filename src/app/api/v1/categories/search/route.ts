@@ -1,4 +1,4 @@
-import { backendApiOrigin, backendSiteOrigin } from "@/lib/api/backend";
+import { backendApiOrigin } from "@/lib/api/backend";
 import { categorySearchQuerySchema, categorySearchResponseSchema } from "@/lib/api/categories";
 
 const SEARCH_TIMEOUT_MS = 8_000;
@@ -54,7 +54,7 @@ export async function GET(request: Request): Promise<Response> {
 
   try {
     const upstream = await fetch(`${backendApiOrigin()}/api/v1/categories/search?${params}`, {
-      headers: { accept: "application/json", origin: backendSiteOrigin() },
+      headers: { accept: "application/json" },
       signal: AbortSignal.timeout(SEARCH_TIMEOUT_MS),
       cache: "no-store",
     });

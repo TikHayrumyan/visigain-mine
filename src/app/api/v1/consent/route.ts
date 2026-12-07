@@ -1,4 +1,4 @@
-import { backendApiOrigin, backendSiteOrigin } from "@/lib/api/backend";
+import { backendApiOrigin } from "@/lib/api/backend";
 import { consentBodySchema, noticeCookie } from "@/lib/consent";
 
 const TIMEOUT_MS = 8_000;
@@ -55,7 +55,6 @@ export async function POST(request: Request): Promise<Response> {
       method: "POST",
       headers: {
         accept: "application/json",
-        origin: backendSiteOrigin(),
         "content-length": "0",
       },
       signal: AbortSignal.timeout(TIMEOUT_MS),

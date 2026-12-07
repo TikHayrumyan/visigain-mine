@@ -1,7 +1,7 @@
 import "server-only";
 
 import { PRODUCTION_SITE_KEY } from "@/lib/turnstile";
-import { backendApiOrigin, backendSiteOrigin } from "./backend";
+import { backendApiOrigin } from "./backend";
 import {
   categoryCatalogSchema,
   fillTemplate,
@@ -27,7 +27,7 @@ const DESIGN = {
 async function readJson(path: string): Promise<unknown> {
   try {
     const response = await fetch(`${backendApiOrigin()}${path}`, {
-      headers: { accept: "application/json", origin: backendSiteOrigin() },
+      headers: { accept: "application/json" },
       signal: AbortSignal.timeout(TIMEOUT_MS),
       next: { revalidate: 60 },
     });

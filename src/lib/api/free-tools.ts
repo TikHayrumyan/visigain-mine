@@ -2,7 +2,7 @@ import "server-only";
 
 import { z } from "zod";
 import { PRODUCTION_SITE_KEY } from "@/lib/turnstile";
-import { backendApiOrigin, backendSiteOrigin } from "./backend";
+import { backendApiOrigin } from "./backend";
 import type { CheckFailure, KnownCrawler } from "@/lib/free-tools/result";
 
 const TIMEOUT_MS = 2_500;
@@ -68,7 +68,7 @@ const FALLBACK: FreeToolsCatalogue = {
 export async function freeTools(): Promise<FreeToolsCatalogue> {
   try {
     const response = await fetch(`${backendApiOrigin()}/api/v1/free-tools`, {
-      headers: { accept: "application/json", origin: backendSiteOrigin() },
+      headers: { accept: "application/json" },
       signal: AbortSignal.timeout(TIMEOUT_MS),
       next: { revalidate: 60 },
     });
@@ -143,7 +143,6 @@ export async function postFreeTool(
       headers: {
         accept: "application/json",
         "content-type": "application/json",
-        origin: backendSiteOrigin(),
       },
       body: JSON.stringify(body),
       signal: AbortSignal.timeout(SEND_LIMIT_MS),

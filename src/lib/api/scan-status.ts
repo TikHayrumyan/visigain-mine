@@ -1,7 +1,7 @@
 import "server-only";
 
 import { z } from "zod";
-import { backendApiOrigin, backendSiteOrigin } from "./backend";
+import { backendApiOrigin } from "./backend";
 import { fillTemplate } from "./categories";
 import type { LiveGrade, ScanCard } from "./scan-card";
 import { wording, wordingEntries, wordingSentence } from "./wording";
@@ -71,7 +71,7 @@ type Loaded = { status: "ok"; scan: Scan } | { status: "missing" } | { status: "
 async function loadScan(token: string): Promise<Loaded> {
   try {
     const response = await fetch(`${backendApiOrigin()}/api/v1/scans/${encodeURIComponent(token)}`, {
-      headers: { accept: "application/json", origin: backendSiteOrigin() },
+      headers: { accept: "application/json" },
       signal: AbortSignal.timeout(TIMEOUT_MS),
       cache: "no-store",
     });

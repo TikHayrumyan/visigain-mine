@@ -1,7 +1,7 @@
 import "server-only";
 
 import { z } from "zod";
-import { backendApiOrigin, backendSiteOrigin } from "./backend";
+import { backendApiOrigin } from "./backend";
 import { versionsFor, type LegalSlug } from "@/lib/legal/documents";
 
 const TIMEOUT_MS = 2_500;
@@ -53,7 +53,7 @@ export type LegalLoad = { kind: "ok"; document: LegalDocument } | { kind: "missi
 
 async function readJson(path: string): Promise<{ ok: boolean; status: number; body: unknown }> {
   const response = await fetch(`${backendApiOrigin()}${path}`, {
-    headers: { accept: "application/json", origin: backendSiteOrigin() },
+    headers: { accept: "application/json" },
     signal: AbortSignal.timeout(TIMEOUT_MS),
     next: { revalidate: 60 },
   });

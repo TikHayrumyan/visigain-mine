@@ -1,7 +1,7 @@
 import "server-only";
 
 import { PRODUCTION_SITE_KEY } from "@/lib/turnstile";
-import { backendApiOrigin, backendSiteOrigin } from "./backend";
+import { backendApiOrigin } from "./backend";
 import { gradeConsent } from "./legal";
 import type { GradeCopy, GradePage, SelectedPlace } from "./grade-draft";
 import { gradeCopy, gradeFormSchema, placeSelectionSchema, type PlaceSelection } from "./places";
@@ -23,7 +23,7 @@ type GradeQuery = {
 };
 
 function headers(): HeadersInit {
-  return { accept: "application/json", origin: backendSiteOrigin() };
+  return { accept: "application/json" };
 }
 
 function selectedPlace(place: PlaceSelection): SelectedPlace {

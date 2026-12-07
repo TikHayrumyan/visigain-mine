@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { backendApiOrigin, backendSiteOrigin } from "@/lib/api/backend";
+import { backendApiOrigin } from "@/lib/api/backend";
 import { freshStamp } from "@/lib/api/grade-form";
 import { wordingSentence } from "@/lib/api/wording";
 import { readBotToken } from "@/lib/turnstile";
@@ -127,7 +127,6 @@ export async function requestGrade(_previous: GradeState, formData: FormData): P
       headers: {
         accept: "application/json",
         "content-type": "application/json",
-        origin: backendSiteOrigin(),
       },
       body: JSON.stringify(gradeBody(parsed)),
       cache: "no-store",

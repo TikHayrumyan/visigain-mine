@@ -2,7 +2,7 @@ import "server-only";
 
 import { z } from "zod";
 import { COMPANY } from "@/config/navigation";
-import { backendApiOrigin, backendSiteOrigin } from "./backend";
+import { backendApiOrigin } from "./backend";
 
 const TIMEOUT_MS = 2_500;
 
@@ -73,7 +73,7 @@ export type AboutContent = {
 
 async function readJson(path: string): Promise<unknown> {
   const response = await fetch(`${backendApiOrigin()}${path}`, {
-    headers: { accept: "application/json", origin: backendSiteOrigin() },
+    headers: { accept: "application/json" },
     signal: AbortSignal.timeout(TIMEOUT_MS),
     next: { revalidate: 60 },
   });
