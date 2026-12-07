@@ -1,8 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
-import { TurnstileField, type TurnstileHandle } from "@/components/security/turnstile";
+import { useActionState, useId, useState, type FormEvent, type KeyboardEvent } from "react";
 import { PRIMARY_BUTTON } from "@/components/ui/button-styles";
 import { usePlaceSearch } from "@/components/home/hero/use-place-search";
 import type { PlaceSearchSettings, PlaceSuggestion } from "@/lib/api/places";
@@ -11,8 +10,6 @@ import { failureMessage } from "@/lib/free-tools/failure";
 import { completenessLine, gradeHref, isCheckFailure, itemLabel, type ProfileResult } from "@/lib/free-tools/result";
 import { checkProfile } from "./check-profile";
 
-type Check = Awaited<ReturnType<typeof checkProfile>>;
-type Issued = { value: string; answer: Check | null };
 type Picked = { placeId: string; name: string; address: string; sessionToken: string };
 
 const FIELD =
@@ -68,25 +65,19 @@ function ProfileReport({
 
 /** The same place search as the grade, then one listing check. */
 export function ProfileForm({
-  siteKey,
-  action,
   search,
   showAttribution,
   copy,
 }: {
-  siteKey: string;
-  action: string;
   search: PlaceSearchSettings;
   showAttribution: boolean;
   copy: ToolCopy;
 }) {
   const [state, formAction, pending] = useActionState(checkProfile, null);
-  const [issued, setIssued] = useState<Issued | null>(null);
   const [query, setQuery] = useState("");
   const [picked, setPicked] = useState<Picked | null>(null);
   const [active, setActive] = useState(0);
   const [closed, setClosed] = useState(false);
-  const turnstileRef = useRef<TurnstileHandle>(null);
   const listId = useId();
   const places = usePlaceSearch(query, picked === null, search);
   const text = query.trim();
@@ -95,16 +86,9 @@ export function ProfileForm({
   const waiting = longEnough && places.pending;
   const open = picked === null && !closed && suggestions.length > 0;
   const current = Math.min(active, Math.max(suggestions.length - 1, 0));
-  const token = issued?.answer === state ? issued.value : null;
   const message = state && isCheckFailure(state.status) ? state.status : null;
   const pickedName = picked?.name ?? "";
   const pickedAddress = picked?.address ?? "";
-
-  useEffect(() => {
-    if (!state) return;
-
-    turnstileRef.current?.reset();
-  }, [state]);
 
   function choose(suggestion: PlaceSuggestion): void {
     const sessionToken = places.currentSession();
@@ -147,12 +131,7 @@ export function ProfileForm({
   }
 
   function onSubmit(event: FormEvent<HTMLFormElement>): void {
-    if (!token || !picked) {
-      event.preventDefault();
-      return;
-    }
-
-    setIssued(null);
+    if (!picked) event.preventDefault();
   }
 
   return (
@@ -225,16 +204,10 @@ export function ProfileForm({
         <button
           type="submit"
           className={`${PRIMARY_BUTTON} h-12 w-fit px-5`}
-          disabled={pending || !picked || !token}
+          disabled={pending || !picked}
         >
           {pending ? copy.working : copy.profileButton}
         </button>
-        <TurnstileField
-          siteKey={siteKey}
-          action={action}
-          ref={turnstileRef}
-          onToken={(value) => setIssued(value ? { value, answer: state } : null)}
-        />
       </form>
       {state?.status === "ready" ? (
         <ProfileReport result={state.result} copy={copy} name={pickedName} address={pickedAddress} />

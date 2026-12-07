@@ -1,13 +1,10 @@
 import "server-only";
 
 import { z } from "zod";
-import { backendApiOrigin, backendSiteOrigin, visitorSiteOrigin } from "./backend";
+import { backendApiOrigin, backendSiteOrigin } from "./backend";
 import type { CheckFailure, KnownCrawler } from "@/lib/free-tools/result";
 
 const TIMEOUT_MS = 2_500;
-
-/** Public production key. The documented fallback when the catalogue cannot be read. */
-const SITE_KEY = "0x4AAAAAAGIGKpR2GPqEu9hE";
 
 const crawlerSchema = z
   .object({
@@ -19,17 +16,6 @@ const crawlerSchema = z
 
 const catalogueSchema = z
   .object({
-    bot: z
-      .object({
-        siteKey: z.string().min(1),
-        actions: z
-          .object({
-            aiCrawlers: z.string().min(1).optional(),
-            businessProfile: z.string().min(1).optional(),
-          })
-          .optional(),
-      })
-      .passthrough(),
     aiCrawlers: z
       .object({
         available: z.boolean().optional(),
@@ -47,9 +33,6 @@ const catalogueSchema = z
   .passthrough();
 
 export type FreeToolsCatalogue = {
-  siteKey: string;
-  crawlerAction: string;
-  profileAction: string;
   crawlersAvailable: boolean;
   profileAvailable: boolean;
   attribution: string | null;
@@ -57,16 +40,13 @@ export type FreeToolsCatalogue = {
 };
 
 const FALLBACK: FreeToolsCatalogue = {
-  siteKey: SITE_KEY,
-  crawlerAction: "free_tool_ai_crawlers",
-  profileAction: "free_tool_business_profile",
   crawlersAvailable: true,
   profileAvailable: true,
   attribution: "google_maps",
   crawlers: [],
 };
 
-/** `GET /free-tools`: the Turnstile key, whether each check is on, and the crawler names. */
+/** `GET /free-tools`: whether each check is on, and the crawler names. */
 export async function freeTools(): Promise<FreeToolsCatalogue> {
   try {
     const response = await fetch(`${backendApiOrigin()}/api/v1/free-tools`, {
@@ -96,9 +76,6 @@ export async function freeTools(): Promise<FreeToolsCatalogue> {
     });
 
     return {
-      siteKey: parsed.data.bot.siteKey,
-      crawlerAction: parsed.data.bot.actions?.aiCrawlers || FALLBACK.crawlerAction,
-      profileAction: parsed.data.bot.actions?.businessProfile || FALLBACK.profileAction,
       crawlersAvailable: parsed.data.aiCrawlers?.available !== false,
       profileAvailable:
         parsed.data.businessProfile?.enabled !== false && parsed.data.businessProfile?.available !== false,
@@ -124,7 +101,6 @@ const errorSchema = z
   .passthrough();
 
 function failureOf(status: number, code: string, key: string): CheckFailure {
-  if (code === "bot_refused" || key.endsWith("we_could_not_confirm_that_you")) return "person";
   if (code === "invalid_domain" || key.endsWith("that_doesn_t_look_like_a")) return "website";
   if (code === "site_unreachable" || key.endsWith("site_unreachable")) return "unreachable";
   if (status === 429 || code === "rate_limited") return "rate";
@@ -134,7 +110,7 @@ function failureOf(status: number, code: string, key: string): CheckFailure {
   return "failed";
 }
 
-/** Posts one free-tool check. The caller already checked the honeypot and the token. */
+/** Posts one free-tool check. The caller already checked the honeypot. */
 export async function postFreeTool(
   path: "/api/v1/free-tools/ai-crawlers" | "/api/v1/free-tools/business-profile",
   body: Record<string, string>,
@@ -145,7 +121,7 @@ export async function postFreeTool(
       headers: {
         accept: "application/json",
         "content-type": "application/json",
-        origin: await visitorSiteOrigin(),
+        origin: backendSiteOrigin(),
       },
       body: JSON.stringify(body),
       signal: AbortSignal.timeout(SEND_LIMIT_MS),

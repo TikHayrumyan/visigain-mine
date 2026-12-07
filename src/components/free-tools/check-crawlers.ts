@@ -14,12 +14,8 @@ export async function checkCrawlers(_previous: CrawlerCheck | null, formData: Fo
 
   if (!website) return { status: "website" };
 
-  const botToken = String(formData.get("cf-turnstile-response") ?? "").trim();
-
-  if (!botToken) return { status: "person" };
-
   const [posted, catalogue] = await Promise.all([
-    postFreeTool("/api/v1/free-tools/ai-crawlers", { website, botToken }),
+    postFreeTool("/api/v1/free-tools/ai-crawlers", { website }),
     freeTools(),
   ]);
 

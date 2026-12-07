@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { backendApiOrigin, visitorSiteOrigin } from "@/lib/api/backend";
+import { backendApiOrigin, backendSiteOrigin } from "@/lib/api/backend";
 import { freshStamp } from "@/lib/api/grade-form";
 import { wordingSentence } from "@/lib/api/wording";
 import { GRADE_ERROR, parseGrade, type GradeField, type GradeState, type GradeValues } from "./schema";
@@ -30,7 +30,6 @@ const FIELD_BY_CODE: Record<string, GradeField> = {
   website_required: "website",
   invalid_city: "city",
   form_expired: "form",
-  bot_refused: "form",
   rate_limited: "form",
   scan_busy: "form",
   scans_paused: "form",
@@ -52,7 +51,6 @@ function readValues(formData: FormData): GradeValues {
     placeId: String(formData.get("placeId") ?? ""),
     selection: String(formData.get("selection") ?? ""),
     started: String(formData.get("started") ?? ""),
-    botToken: String(formData.get("cf-turnstile-response") ?? ""),
     message: String(formData.get("message") ?? ""),
   };
 }
@@ -64,7 +62,6 @@ function gradeBody(values: GradeValues): Record<string, unknown> {
     consent: true,
     marketing: values.marketing,
     started: values.started,
-    botToken: values.botToken,
     message: "",
     landing: "/",
     locale: "en",
@@ -126,7 +123,7 @@ export async function requestGrade(_previous: GradeState, formData: FormData): P
       headers: {
         accept: "application/json",
         "content-type": "application/json",
-        origin: await visitorSiteOrigin(),
+        origin: backendSiteOrigin(),
       },
       body: JSON.stringify(gradeBody(parsed)),
       cache: "no-store",
@@ -148,7 +145,7 @@ export async function requestGrade(_previous: GradeState, formData: FormData): P
       const stamp = code === "form_expired" ? await freshStamp() : null;
 
       return {
-        status: code === "bot_refused" ? "refused" : "invalid",
+        status: "invalid",
         errors: { [field]: message },
         stamp,
         needsLocation: field === "city",

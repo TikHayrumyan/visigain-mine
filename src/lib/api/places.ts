@@ -59,11 +59,6 @@ export const placePickRequestSchema = z.object({
   sessionToken: sessionTokenSchema,
 });
 
-const botSchema = z.object({
-  siteKey: z.string().min(1),
-  action: z.string().min(1),
-});
-
 /** `GET /places/form`, minus the search settings the hero already keeps. */
 export const gradeFormSchema = z
   .object({
@@ -71,7 +66,6 @@ export const gradeFormSchema = z
     categories: z.array(z.string().min(1)).min(1),
     states: z.array(z.string().min(1)).min(1),
     defaultState: z.string().min(1),
-    bot: botSchema.optional(),
     search: placeSearchSettingsSchema,
     addressSearch: z.object({ available: z.boolean() }),
     words: z.record(z.string(), z.string()),

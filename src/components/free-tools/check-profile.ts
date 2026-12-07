@@ -7,7 +7,6 @@ import { readProfileResult, type CheckFailure, type ProfileResult } from "@/lib/
 const pickSchema = z.object({
   placeId: z.string().trim().min(1).max(300),
   sessionToken: z.string().regex(/^[A-Za-z0-9_-]{16,64}$/),
-  botToken: z.string().trim().min(1),
 });
 
 type ProfileCheck = { status: "ready"; result: ProfileResult } | { status: CheckFailure };
@@ -19,7 +18,6 @@ export async function checkProfile(_previous: ProfileCheck | null, formData: For
   const parsed = pickSchema.safeParse({
     placeId: formData.get("placeId"),
     sessionToken: formData.get("sessionToken"),
-    botToken: formData.get("cf-turnstile-response"),
   });
 
   if (!parsed.success) return { status: "form" };

@@ -1,16 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useEffect, useRef, useState, type FormEvent } from "react";
-import { TurnstileField, type TurnstileHandle } from "@/components/security/turnstile";
+import { useActionState, useState } from "react";
 import { PRIMARY_BUTTON } from "@/components/ui/button-styles";
 import type { ToolCopy } from "@/lib/free-tools/copy";
 import { failureMessage } from "@/lib/free-tools/failure";
 import { gradeHref, isCheckFailure, type CrawlerResult } from "@/lib/free-tools/result";
 import { checkCrawlers } from "./check-crawlers";
-
-type Check = Awaited<ReturnType<typeof checkCrawlers>>;
-type Issued = { value: string; answer: Check | null };
 
 const FIELD =
   "h-12 w-full rounded-xl border border-line-darken bg-surface px-4 text-base text-fg caret-green outline-none placeholder:text-faint focus:border-green focus-visible:outline-none! lg:text-body-m";
@@ -64,33 +60,15 @@ function CrawlerReport({ result, copy }: { result: CrawlerResult; copy: ToolCopy
   );
 }
 
-/** The website field. The token is taken when the widget mounts and replaced after every answer. */
-export function CrawlerForm({ siteKey, action, copy }: { siteKey: string; action: string; copy: ToolCopy }) {
+/** The website field for the crawler check. */
+export function CrawlerForm({ copy }: { copy: ToolCopy }) {
   const [state, formAction, pending] = useActionState(checkCrawlers, null);
-  const [issued, setIssued] = useState<Issued | null>(null);
   const [website, setWebsite] = useState("");
-  const turnstileRef = useRef<TurnstileHandle>(null);
-  const token = issued?.answer === state ? issued.value : null;
   const message = state && isCheckFailure(state.status) ? state.status : null;
-
-  useEffect(() => {
-    if (!state) return;
-
-    turnstileRef.current?.reset();
-  }, [state]);
-
-  function onSubmit(event: FormEvent<HTMLFormElement>): void {
-    if (!token) {
-      event.preventDefault();
-      return;
-    }
-
-    setIssued(null);
-  }
 
   return (
     <div className="flex max-w-200 flex-col gap-8">
-      <form action={formAction} noValidate onSubmit={onSubmit} className="flex flex-col gap-4">
+      <form action={formAction} noValidate className="flex flex-col gap-4">
         <input
           type="text"
           name="message"
@@ -124,16 +102,10 @@ export function CrawlerForm({ siteKey, action, copy }: { siteKey: string; action
         <button
           type="submit"
           className={`${PRIMARY_BUTTON} h-12 w-fit px-5`}
-          disabled={pending || !token}
+          disabled={pending}
         >
           {pending ? copy.working : copy.crawlersButton}
         </button>
-        <TurnstileField
-          siteKey={siteKey}
-          action={action}
-          ref={turnstileRef}
-          onToken={(value) => setIssued(value ? { value, answer: state } : null)}
-        />
       </form>
       {state?.status === "ready" ? <CrawlerReport result={state.result} copy={copy} /> : null}
     </div>

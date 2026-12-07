@@ -1,8 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { backendApiOrigin, visitorSiteOrigin } from "@/lib/api/backend";
-import { CONTACT_PERSON } from "@/lib/api/contact-bot";
+import { backendApiOrigin, backendSiteOrigin } from "@/lib/api/backend";
 import { wordingSentence } from "@/lib/api/wording";
 import {
   contactSchema,
@@ -39,11 +38,7 @@ const FIELD_BY_CODE: Record<string, FieldName> = {
   invalid_message: "message",
 };
 
-type PostResult =
-  | { kind: "sent" }
-  | { kind: "field"; field: FieldName }
-  | { kind: "refused" }
-  | { kind: "failed"; message: string | null };
+type PostResult = { kind: "sent" } | { kind: "field"; field: FieldName } | { kind: "failed"; message: string | null };
 
 function read(formData: FormData) {
   return {
@@ -52,12 +47,7 @@ function read(formData: FormData) {
     message: String(formData.get("message") ?? ""),
     topic: String(formData.get("topic") ?? ""),
     website: String(formData.get("website") ?? ""),
-    botToken: String(formData.get("cf-turnstile-response") ?? ""),
   };
-}
-
-async function personSentence(): Promise<string> {
-  return wordingSentence("site.free_ai_check.we_could_not_confirm_that_you", CONTACT_PERSON);
 }
 
 /** The sentence for `message_key`. A missing or unknown body uses the global error sentence. */
@@ -75,21 +65,19 @@ async function postContact(input: {
   email: string;
   message: string;
   website: string;
-  botToken: string;
 }): Promise<PostResult> {
   const response = await fetch(`${backendApiOrigin()}/api/v1/contact`, {
     method: "POST",
     headers: {
       accept: "application/json",
       "content-type": "application/json",
-      origin: await visitorSiteOrigin(),
+      origin: backendSiteOrigin(),
     },
     body: JSON.stringify({
       name: input.name,
       email: input.email,
       message: input.message,
       website: input.website,
-      botToken: input.botToken,
     }),
     cache: "no-store",
     signal: AbortSignal.timeout(SEND_LIMIT_MS),
@@ -100,8 +88,6 @@ async function postContact(input: {
   const parsed = contactErrorSchema.safeParse(await response.json().catch(() => null));
   const code = parsed.success ? (parsed.data.error.code ?? "") : "";
   const key = parsed.success ? (parsed.data.error.message_key ?? "") : "";
-
-  if (code === "bot_refused" || code === "invalid_state") return { kind: "refused" };
 
   if (response.status === 422) {
     const field = FIELD_BY_CODE[code];
@@ -151,10 +137,6 @@ export async function sendContactMessage(previous: ContactFormState, formData: F
     return kept(previous, values, keptTopic, "invalid", fieldErrors(parsed.error), null);
   }
 
-  if (!raw.botToken.trim()) {
-    return kept(previous, parsed.data, parsed.data.topic, "refused", {}, await personSentence());
-  }
-
   let timer: ReturnType<typeof setTimeout> | undefined;
   let result: PostResult;
   try {
@@ -164,7 +146,6 @@ export async function sendContactMessage(previous: ContactFormState, formData: F
         email: parsed.data.email,
         message: parsed.data.message,
         website: raw.website,
-        botToken: raw.botToken,
       }),
       new Promise<never>((_, reject) => {
         timer = setTimeout(() => reject(new Error("timeout")), SEND_LIMIT_MS);
@@ -197,10 +178,6 @@ export async function sendContactMessage(previous: ContactFormState, formData: F
       { [result.field]: FIELD_ERROR[result.field] },
       null,
     );
-  }
-
-  if (result.kind === "refused") {
-    return kept(previous, parsed.data, parsed.data.topic, "refused", {}, await personSentence());
   }
 
   return kept(previous, parsed.data, parsed.data.topic, "failed", {}, result.message);

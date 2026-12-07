@@ -92,6 +92,5 @@ export async function whoItsForContent(): Promise<WhoItsForContent> {
     supported: entry(entries, "site.web.who.supported") ?? DESIGN.supported,
     idleCount: catalog ? `${catalog.googleCategoryTotal} categories` : null,
     rows: catalog ? marqueeRows(catalog) : null,
-    bot: catalog?.bot ? { siteKey: catalog.bot.siteKey, action: catalog.bot.action } : null,
   };
 }

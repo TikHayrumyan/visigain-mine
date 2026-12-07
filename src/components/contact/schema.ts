@@ -48,9 +48,9 @@ export function firstName(name: string): string {
 }
 
 export interface ContactFormState {
-  status: "idle" | "invalid" | "sent" | "failed" | "refused";
+  status: "idle" | "invalid" | "sent" | "failed";
   errors: Partial<Record<FieldName, string>>;
-  /** A whole-form sentence, such as the person check or a rate limit. */
+  /** A whole-form sentence, such as a rate limit. */
   formMessage: string | null;
   /** Submitted text, kept so a failed or invalid send does not wipe the fields. */
   values: { name: string; email: string; message: string; topic: Topic } | null;

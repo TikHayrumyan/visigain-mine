@@ -2,9 +2,8 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useActionState, useEffect, useRef, useState, type FormEvent } from "react";
+import { useActionState, useState, type FormEvent } from "react";
 import { useFormStatus } from "react-dom";
-import { TurnstileField, type TurnstileHandle } from "@/components/security/turnstile";
 import { PRIMARY_BUTTON } from "@/components/ui/button-styles";
 import { sendContactMessage } from "./send-message";
 import {
@@ -19,27 +18,22 @@ import {
 
 const FIELD_ORDER: readonly FieldName[] = ["name", "email", "message"];
 
-type IssuedToken = { value: string; answer: ContactFormState };
-
 function inputClass(invalid: boolean): string {
   return `h-12 w-full rounded-xl border bg-surface px-4 text-base text-fg caret-green outline-none placeholder:text-faint focus-visible:outline-none! lg:text-body-m ${
     invalid ? "border-grade-f" : "border-line-darken focus:border-green"
   }`;
 }
 
-/** The contact form. Typed fields stay in state, so a failed person check does not wipe them. */
-export function ContactForm({ siteKey }: { siteKey: string }) {
+/** The contact form. Typed fields stay in state, so a failed send does not wipe them. */
+export function ContactForm() {
   const [state, formAction] = useActionState(sendContactMessage, initialContactState);
   const [touched, setTouched] = useState<Partial<Record<FieldName, string | null>>>({});
-  const [issued, setIssued] = useState<IssuedToken | null>(null);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState("");
   const [topic, setTopic] = useState(initialContactState.topic);
   const [seenGeneration, setSeenGeneration] = useState(state.generation);
-  const turnstileRef = useRef<TurnstileHandle>(null);
   const sent = state.status === "sent" && state.sent ? state.sent : null;
-  const token = issued?.answer === state ? issued.value : null;
 
   if (state.generation !== seenGeneration) {
     setSeenGeneration(state.generation);
@@ -59,18 +53,7 @@ export function ContactForm({ siteKey }: { siteKey: string }) {
     setTouched((current) => ({ ...current, [field]: fieldIssue(field, value) }));
   };
 
-  useEffect(() => {
-    const firstVisit = state.status === "idle" && state.generation === 0;
-    if (firstVisit || state.status === "sent") return;
-    turnstileRef.current?.reset();
-  }, [state]);
-
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
-    if (!token) {
-      event.preventDefault();
-      return;
-    }
-
     const form = event.currentTarget;
     const parsed = contactSchema.safeParse({
       name: valueOf(form, "name"),
@@ -80,7 +63,6 @@ export function ContactForm({ siteKey }: { siteKey: string }) {
     });
     if (parsed.success) {
       setTouched({});
-      setIssued(null);
       return;
     }
     event.preventDefault();
@@ -197,12 +179,6 @@ export function ContactForm({ siteKey }: { siteKey: string }) {
           ) : null}
         </div>
 
-        <TurnstileField
-          siteKey={siteKey}
-          ref={turnstileRef}
-          onToken={(next) => setIssued(next ? { value: next, answer: state } : null)}
-        />
-
         {state.status === "failed" && state.formMessage ? (
           <div role="alert" className="flex gap-3 rounded-[14px] bg-danger-soft px-4 py-3.5">
             <span className="mt-1.5 size-2 shrink-0 rounded-full bg-grade-f" aria-hidden />
@@ -211,7 +187,7 @@ export function ContactForm({ siteKey }: { siteKey: string }) {
         ) : null}
 
         <div className="flex flex-col gap-3 pt-1 lg:flex-row lg:items-center lg:gap-5">
-          <SubmitButton failed={state.status === "failed"} locked={token === null} />
+          <SubmitButton failed={state.status === "failed"} />
           <p className="min-w-0 text-body-s text-muted lg:flex-1">
             By submitting this form you agree that we may use what you send to reply to you, as our{" "}
             <Link
@@ -223,21 +199,18 @@ export function ContactForm({ siteKey }: { siteKey: string }) {
             describes.
           </p>
         </div>
-        {state.status === "refused" && state.formMessage ? (
-          <p className="text-body-s text-grade-f">{state.formMessage}</p>
-        ) : null}
       </form>
     </div>
   );
 }
 
 /** The green send button. Pending comes from the form action, so the label can switch without its own state. */
-function SubmitButton({ failed, locked }: { failed: boolean; locked: boolean }) {
+function SubmitButton({ failed }: { failed: boolean }) {
   const { pending } = useFormStatus();
   return (
     <button
       type="submit"
-      disabled={pending || locked}
+      disabled={pending}
       className={`${PRIMARY_BUTTON} h-12 w-full shrink-0 cursor-pointer px-6 whitespace-nowrap disabled:cursor-default lg:w-auto`}
     >
       {pending ? "Sending…" : failed ? "Try again" : "Send message"}

@@ -62,12 +62,6 @@ export const categoryCatalogSchema = z
     total: z.number().int().nonnegative(),
     googleCategoryTotal: z.number().int().nonnegative(),
     types: z.array(catalogTypeSchema).min(1),
-    bot: z
-      .object({
-        siteKey: z.string().min(1),
-        action: z.string().min(1),
-      })
-      .optional(),
   })
   .passthrough();
 
@@ -106,7 +100,6 @@ export type WhoItsForContent = {
   idleCount: string | null;
   /** Three chip rows. Null when the catalog did not load: the section shows skeletons. */
   rows: readonly [readonly string[], readonly string[], readonly string[]] | null;
-  bot: { siteKey: string; action: string } | null;
 };
 
 export type WaitlistState =
@@ -122,5 +115,4 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export const waitlistRequestSchema = z.object({
   email: z.string().trim().regex(EMAIL),
   query: z.string().trim().min(2).max(80),
-  botToken: z.string(),
 });

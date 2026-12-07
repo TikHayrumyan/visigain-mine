@@ -1,7 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { backendApiOrigin, backendSiteOrigin, visitorSiteOrigin } from "@/lib/api/backend";
+import { backendApiOrigin, backendSiteOrigin } from "@/lib/api/backend";
 import { waitlistRequestSchema, wordingEntriesSchema, type WaitlistState } from "@/lib/api/categories";
 
 const SEND_LIMIT_MS = 8_000;
@@ -37,12 +37,11 @@ async function sentence(key: string, fallback: string): Promise<string> {
   }
 }
 
-/** Asks to be told when a business type is added. The token is the Turnstile field `cf-turnstile-response`. */
+/** Asks to be told when a business type is added. */
 export async function requestBusinessType(_previous: WaitlistState, formData: FormData): Promise<WaitlistState> {
   const parsed = waitlistRequestSchema.safeParse({
     email: formData.get("email"),
     query: formData.get("query"),
-    botToken: formData.get("cf-turnstile-response") ?? "",
   });
 
   if (!parsed.success) {
@@ -55,13 +54,12 @@ export async function requestBusinessType(_previous: WaitlistState, formData: Fo
       headers: {
         accept: "application/json",
         "content-type": "application/json",
-        origin: await visitorSiteOrigin(),
+        origin: backendSiteOrigin(),
       },
       body: JSON.stringify({
         email: parsed.data.email,
         query: parsed.data.query,
         locale: "en",
-        botToken: parsed.data.botToken,
       }),
       cache: "no-store",
       signal: AbortSignal.timeout(SEND_LIMIT_MS),

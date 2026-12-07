@@ -2,9 +2,8 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useActionState, useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { useActionState, useId, useState, type FormEvent } from "react";
 import { useFormStatus } from "react-dom";
-import { TurnstileField, type TurnstileHandle } from "@/components/security/turnstile";
 import { PRIMARY_BUTTON } from "@/components/ui/button-styles";
 import { LEGAL_LINKS } from "@/config/navigation";
 import type { GradeDraft } from "@/lib/api/grade-draft";
@@ -27,13 +26,10 @@ function inputClass(invalid: boolean): string {
   }`;
 }
 
-type IssuedToken = { value: string; answer: GradeState };
-
 /** The free-grade form. A picked business is filled in. Otherwise the owner enters the address. */
 export function ScanForm({ draft }: { draft: GradeDraft }) {
   const [state, action, pending] = useActionState(requestGrade, initialGradeState);
   const [clientErrors, setClientErrors] = useState<Partial<Record<GradeField, string>>>({});
-  const [issued, setIssued] = useState<IssuedToken | null>(null);
   const [name, setName] = useState(draft.place?.name || draft.name);
   const [address, setAddress] = useState(draft.place?.address ?? "");
   const [website, setWebsite] = useState(draft.place?.website || draft.website);
@@ -42,25 +38,13 @@ export function ScanForm({ draft }: { draft: GradeDraft }) {
   const [marketing, setMarketing] = useState(false);
   const [city, setCity] = useState("");
   const [region, setRegion] = useState(draft.defaultState);
-  const turnstileRef = useRef<TurnstileHandle>(null);
   const showLocation = !draft.place && (!draft.addressSearch || state.needsLocation);
-  const token = issued?.answer === state ? issued.value : null;
   const shown = (field: GradeField): string | undefined => clientErrors[field] ?? state.errors[field];
-
-  useEffect(() => {
-    if (state.status !== "refused" && state.status !== "invalid") return;
-    turnstileRef.current?.reset();
-  }, [state]);
 
   function onSubmit(event: FormEvent<HTMLFormElement>): void {
     const form = event.currentTarget;
     const values = readValues(form);
     const errors = gradeIssues(values, draft.categories, draft.states, showLocation);
-
-    if (draft.bot && !values.botToken) {
-      event.preventDefault();
-      return;
-    }
 
     if (Object.keys(errors).length > 0) {
       event.preventDefault();
@@ -72,7 +56,6 @@ export function ScanForm({ draft }: { draft: GradeDraft }) {
     }
 
     setClientErrors({});
-    if (draft.bot) setIssued(null);
   }
 
   return (
@@ -237,20 +220,7 @@ export function ScanForm({ draft }: { draft: GradeDraft }) {
         </label>
       </div>
 
-      {draft.bot ? (
-        <TurnstileField
-          siteKey={draft.bot.siteKey}
-          action={draft.bot.action}
-          ref={turnstileRef}
-          onToken={(next) => setIssued(next ? { value: next, answer: state } : null)}
-        />
-      ) : null}
-
-      <SubmitButton
-        label={draft.copy.button}
-        working={draft.copy.working}
-        locked={Boolean(draft.bot) && token === null}
-      />
+      <SubmitButton label={draft.copy.button} working={draft.copy.working} />
       {shown("form") ? <p className="text-body-s text-grade-f">{shown("form")}</p> : null}
       {draft.place ? (
         <Link href="/" className="text-center text-label-m text-muted hover:text-fg">
@@ -513,13 +483,13 @@ function StateField({
   );
 }
 
-function SubmitButton({ label, working, locked }: { label: string; working: string; locked: boolean }) {
+function SubmitButton({ label, working }: { label: string; working: string }) {
   const { pending } = useFormStatus();
 
   return (
     <button
       type="submit"
-      disabled={pending || locked}
+      disabled={pending}
       className={`${PRIMARY_BUTTON} h-12 w-full cursor-pointer px-6 disabled:cursor-default`}
     >
       {pending ? working : label}
@@ -634,7 +604,6 @@ function readValues(form: HTMLFormElement): GradeValues {
     placeId: valueOf(form, "placeId"),
     selection: valueOf(form, "selection"),
     started: valueOf(form, "started"),
-    botToken: valueOf(form, "cf-turnstile-response"),
     message: valueOf(form, "message"),
   };
 }

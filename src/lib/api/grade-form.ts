@@ -119,7 +119,6 @@ export async function gradePage(query: GradeQuery): Promise<GradePage> {
       categories: form.data.categories,
       states: form.data.states,
       defaultState: form.data.defaultState,
-      bot: form.data.bot ?? null,
       addressSearch: form.data.addressSearch.available,
       search: form.data.search,
       place,

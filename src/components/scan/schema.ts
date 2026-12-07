@@ -32,12 +32,11 @@ export type GradeValues = {
   placeId: string;
   selection: string;
   started: string;
-  botToken: string;
   message: string;
 };
 
 export type GradeState = {
-  status: "idle" | "invalid" | "refused";
+  status: "idle" | "invalid";
   errors: Partial<Record<GradeField, string>>;
   stamp: string | null;
   needsLocation: boolean;
@@ -64,7 +63,6 @@ const postedGradeSchema = z.object({
   placeId: z.string().trim().max(300),
   selection: z.string().trim().max(4_000),
   started: z.string().trim().min(1).max(200),
-  botToken: z.string().max(4_000),
   message: z.string().max(200),
 });
 

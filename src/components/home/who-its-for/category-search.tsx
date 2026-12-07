@@ -14,7 +14,6 @@ import {
   type MouseEvent,
   type ReactNode,
 } from "react";
-import { TurnstileField, type TurnstileHandle } from "@/components/security/turnstile";
 import { FREE_SCAN } from "@/config/navigation";
 import { PRIMARY_BUTTON } from "@/components/ui/button-styles";
 import {
@@ -22,7 +21,6 @@ import {
   initialWaitlistState,
   type CategoryTypeHit,
   type GoogleCategoryHit,
-  type WaitlistState,
 } from "@/lib/api/categories";
 import { CATEGORY_MARKET } from "./categories";
 import { requestBusinessType } from "./request-type";
@@ -45,7 +43,6 @@ export function CategorySearch({
   seeAll,
   supported,
   idleCount,
-  bot,
 }: {
   noMatch: string;
   notify: string;
@@ -53,7 +50,6 @@ export function CategorySearch({
   seeAll: string;
   supported: string;
   idleCount: string | null;
-  bot: { siteKey: string; action: string } | null;
 }) {
   const listId = useId();
   const fieldRef = useRef<HTMLInputElement>(null);
@@ -285,7 +281,7 @@ export function CategorySearch({
           <p className="font-display text-title-s text-fg">{fillTemplate(noMatch, { query })}</p>
           <p className="text-body-m text-muted">{EMPTY_DETAIL}</p>
           <div className="flex flex-col items-stretch gap-3 pt-2 lg:flex-row lg:items-center">
-            <NotifyForm key={query} query={query} notify={notify} notifyDone={notifyDone} bot={bot} />
+            <NotifyForm key={query} query={query} notify={notify} notifyDone={notifyDone} />
             <button
               type="button"
               onClick={() => {
@@ -392,30 +388,14 @@ function NotifyForm({
   query,
   notify,
   notifyDone,
-  bot,
 }: {
   query: string;
   notify: string;
   notifyDone: string;
-  bot: { siteKey: string; action: string } | null;
 }) {
   const [state, action, pending] = useActionState(requestBusinessType, initialWaitlistState);
   const [asking, setAsking] = useState(false);
-  const [issued, setIssued] = useState<IssuedToken | null>(null);
   const [email, setEmail] = useState("");
-  const turnstileRef = useRef<TurnstileHandle>(null);
-  const needsTurnstile = bot !== null;
-  const turnstileToken = issued?.answer === state ? issued.value : null;
-
-  function retryOrSubmit(event: FormEvent<HTMLFormElement>): void {
-    submitNotify(event);
-    if (!event.defaultPrevented && needsTurnstile) setIssued(null);
-  }
-
-  useEffect(() => {
-    if (state.status !== "refused" && state.status !== "invalid") return;
-    turnstileRef.current?.reset();
-  }, [state]);
 
   if (state.status === "done") {
     return <p className="text-body-m text-fg">{fillTemplate(notifyDone, { email: state.email, query })}</p>;
@@ -438,17 +418,9 @@ function NotifyForm({
       action={action}
       noValidate
       className="flex w-full flex-col gap-2 lg:w-auto lg:flex-row lg:flex-wrap"
-      onSubmit={retryOrSubmit}
+      onSubmit={submitNotify}
     >
       <input type="hidden" name="query" value={query} />
-      {bot ? (
-        <TurnstileField
-          siteKey={bot.siteKey}
-          action={bot.action}
-          ref={turnstileRef}
-          onToken={(token) => setIssued(token ? { value: token, answer: state } : null)}
-        />
-      ) : null}
       <input
         name="email"
         type="email"
@@ -466,7 +438,7 @@ function NotifyForm({
       />
       <button
         type="submit"
-        disabled={pending || (needsTurnstile && turnstileToken === null)}
+        disabled={pending}
         className="inline-flex h-12 w-full items-center justify-center rounded-button border border-line-darken bg-surface px-6 text-body-l text-fg disabled:cursor-default lg:w-auto"
       >
         {notify}
@@ -478,18 +450,11 @@ function NotifyForm({
   );
 }
 
-type IssuedToken = { value: string; answer: WaitlistState };
-
 function submitNotify(event: FormEvent<HTMLFormElement>): void {
   const email = event.currentTarget.elements.namedItem("email");
   if (!(email instanceof HTMLInputElement)) return;
   email.setCustomValidity(emailError(email.value));
-  if (!email.reportValidity()) {
-    event.preventDefault();
-    return;
-  }
-  const token = event.currentTarget.elements.namedItem("cf-turnstile-response");
-  if (token instanceof HTMLInputElement && !token.value) event.preventDefault();
+  if (!email.reportValidity()) event.preventDefault();
 }
 
 function CheckIcon({ className }: { className: string }) {

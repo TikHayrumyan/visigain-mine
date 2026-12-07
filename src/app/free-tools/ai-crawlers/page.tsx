@@ -34,7 +34,7 @@ export default async function AiCrawlersPage() {
       <section className="bg-bg pt-12 pb-16 lg:pt-16 lg:pb-24">
         <div className="mx-auto w-full max-w-360 px-5 lg:px-30">
           {catalogue.crawlersAvailable ? (
-            <CrawlerForm siteKey={catalogue.siteKey} action={catalogue.crawlerAction} copy={copy} />
+            <CrawlerForm copy={copy} />
           ) : (
             <p className="max-w-200 text-body-l text-muted">{copy.unavailable}</p>
           )}
