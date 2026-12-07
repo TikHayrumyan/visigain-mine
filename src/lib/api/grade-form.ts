@@ -1,5 +1,6 @@
 import "server-only";
 
+import { PRODUCTION_SITE_KEY } from "@/lib/turnstile";
 import { backendApiOrigin, backendSiteOrigin } from "./backend";
 import { gradeConsent } from "./legal";
 import type { GradeCopy, GradePage, SelectedPlace } from "./grade-draft";
@@ -119,6 +120,7 @@ export async function gradePage(query: GradeQuery): Promise<GradePage> {
       categories: form.data.categories,
       states: form.data.states,
       defaultState: form.data.defaultState,
+      bot: form.data.bot ?? { siteKey: PRODUCTION_SITE_KEY, action: "free_grade" },
       addressSearch: form.data.addressSearch.available,
       search: form.data.search,
       place,

@@ -91,6 +91,7 @@ export function WhoItsFor({ content }: { content: WhoItsForContent }) {
             seeAll={content.seeAll}
             supported={content.supported}
             idleCount={content.idleCount}
+            bot={content.bot}
           />
         </div>
       </div>

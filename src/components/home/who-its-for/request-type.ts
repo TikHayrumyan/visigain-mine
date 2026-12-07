@@ -2,6 +2,7 @@
 
 import { z } from "zod";
 import { backendApiOrigin, backendSiteOrigin } from "@/lib/api/backend";
+import { readBotToken } from "@/lib/turnstile";
 import { waitlistRequestSchema, wordingEntriesSchema, type WaitlistState } from "@/lib/api/categories";
 
 const SEND_LIMIT_MS = 8_000;
@@ -42,9 +43,20 @@ export async function requestBusinessType(_previous: WaitlistState, formData: Fo
   const parsed = waitlistRequestSchema.safeParse({
     email: formData.get("email"),
     query: formData.get("query"),
+    botToken: readBotToken(formData),
   });
 
   if (!parsed.success) {
+    const tokenOnly = parsed.error.issues.every((issue) => issue.path[0] === "botToken");
+    if (tokenOnly) {
+      return {
+        status: "refused",
+        message: await sentence(
+          "site.free_ai_check.we_could_not_confirm_that_you",
+          "We could not confirm that you are a person. Please try once more.",
+        ),
+      };
+    }
     return { status: "invalid", message: EMAIL_FALLBACK };
   }
 
@@ -60,6 +72,7 @@ export async function requestBusinessType(_previous: WaitlistState, formData: Fo
         email: parsed.data.email,
         query: parsed.data.query,
         locale: "en",
+        botToken: parsed.data.botToken,
       }),
       cache: "no-store",
       signal: AbortSignal.timeout(SEND_LIMIT_MS),

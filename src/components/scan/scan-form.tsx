@@ -2,8 +2,9 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useActionState, useId, useState, type FormEvent } from "react";
+import { useActionState, useId, useRef, useState, type FormEvent } from "react";
 import { useFormStatus } from "react-dom";
+import { TurnstileField, useTurnstileGate, type TurnstileHandle } from "@/components/security/turnstile";
 import { PRIMARY_BUTTON } from "@/components/ui/button-styles";
 import { LEGAL_LINKS } from "@/config/navigation";
 import type { GradeDraft } from "@/lib/api/grade-draft";
@@ -39,9 +40,16 @@ export function ScanForm({ draft }: { draft: GradeDraft }) {
   const [city, setCity] = useState("");
   const [region, setRegion] = useState(draft.defaultState);
   const showLocation = !draft.place && (!draft.addressSearch || state.needsLocation);
+  const widget = useRef<TurnstileHandle>(null);
+  const gate = useTurnstileGate(state, state.status !== "idle", widget);
   const shown = (field: GradeField): string | undefined => clientErrors[field] ?? state.errors[field];
 
   function onSubmit(event: FormEvent<HTMLFormElement>): void {
+    if (!gate.token) {
+      event.preventDefault();
+      return;
+    }
+
     const form = event.currentTarget;
     const values = readValues(form);
     const errors = gradeIssues(values, draft.categories, draft.states, showLocation);
@@ -56,6 +64,7 @@ export function ScanForm({ draft }: { draft: GradeDraft }) {
     }
 
     setClientErrors({});
+    gate.consume();
   }
 
   return (
@@ -220,7 +229,8 @@ export function ScanForm({ draft }: { draft: GradeDraft }) {
         </label>
       </div>
 
-      <SubmitButton label={draft.copy.button} working={draft.copy.working} />
+      <TurnstileField ref={widget} siteKey={draft.bot.siteKey} action={draft.bot.action} onToken={gate.onToken} />
+      <SubmitButton label={draft.copy.button} working={draft.copy.working} locked={gate.token === null} />
       {shown("form") ? <p className="text-body-s text-grade-f">{shown("form")}</p> : null}
       {draft.place ? (
         <Link href="/" className="text-center text-label-m text-muted hover:text-fg">
@@ -483,13 +493,13 @@ function StateField({
   );
 }
 
-function SubmitButton({ label, working }: { label: string; working: string }) {
+function SubmitButton({ label, working, locked }: { label: string; working: string; locked: boolean }) {
   const { pending } = useFormStatus();
 
   return (
     <button
       type="submit"
-      disabled={pending}
+      disabled={pending || locked}
       className={`${PRIMARY_BUTTON} h-12 w-full cursor-pointer px-6 disabled:cursor-default`}
     >
       {pending ? working : label}
@@ -604,6 +614,7 @@ function readValues(form: HTMLFormElement): GradeValues {
     placeId: valueOf(form, "placeId"),
     selection: valueOf(form, "selection"),
     started: valueOf(form, "started"),
+    botToken: valueOf(form, "cf-turnstile-response"),
     message: valueOf(form, "message"),
   };
 }

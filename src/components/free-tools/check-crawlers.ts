@@ -1,6 +1,7 @@
 "use server";
 
 import { freeTools, postFreeTool } from "@/lib/api/free-tools";
+import { readBotToken } from "@/lib/turnstile";
 import { readCrawlerResult, type CheckFailure, type CrawlerResult } from "@/lib/free-tools/result";
 import { websiteAddress } from "@/lib/free-tools/website";
 
@@ -14,8 +15,12 @@ export async function checkCrawlers(_previous: CrawlerCheck | null, formData: Fo
 
   if (!website) return { status: "website" };
 
+  const botToken = readBotToken(formData);
+
+  if (!botToken) return { status: "person" };
+
   const [posted, catalogue] = await Promise.all([
-    postFreeTool("/api/v1/free-tools/ai-crawlers", { website }),
+    postFreeTool("/api/v1/free-tools/ai-crawlers", { website, botToken }),
     freeTools(),
   ]);
 

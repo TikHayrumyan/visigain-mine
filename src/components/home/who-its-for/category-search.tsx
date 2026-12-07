@@ -14,6 +14,7 @@ import {
   type MouseEvent,
   type ReactNode,
 } from "react";
+import { TurnstileField, useTurnstileGate, type TurnstileHandle } from "@/components/security/turnstile";
 import { FREE_SCAN } from "@/config/navigation";
 import { PRIMARY_BUTTON } from "@/components/ui/button-styles";
 import {
@@ -43,6 +44,7 @@ export function CategorySearch({
   seeAll,
   supported,
   idleCount,
+  bot,
 }: {
   noMatch: string;
   notify: string;
@@ -50,6 +52,7 @@ export function CategorySearch({
   seeAll: string;
   supported: string;
   idleCount: string | null;
+  bot: { siteKey: string; action: string };
 }) {
   const listId = useId();
   const fieldRef = useRef<HTMLInputElement>(null);
@@ -281,7 +284,7 @@ export function CategorySearch({
           <p className="font-display text-title-s text-fg">{fillTemplate(noMatch, { query })}</p>
           <p className="text-body-m text-muted">{EMPTY_DETAIL}</p>
           <div className="flex flex-col items-stretch gap-3 pt-2 lg:flex-row lg:items-center">
-            <NotifyForm key={query} query={query} notify={notify} notifyDone={notifyDone} />
+            <NotifyForm key={query} query={query} notify={notify} notifyDone={notifyDone} bot={bot} />
             <button
               type="button"
               onClick={() => {
@@ -388,14 +391,18 @@ function NotifyForm({
   query,
   notify,
   notifyDone,
+  bot,
 }: {
   query: string;
   notify: string;
   notifyDone: string;
+  bot: { siteKey: string; action: string };
 }) {
   const [state, action, pending] = useActionState(requestBusinessType, initialWaitlistState);
   const [asking, setAsking] = useState(false);
   const [email, setEmail] = useState("");
+  const widget = useRef<TurnstileHandle>(null);
+  const gate = useTurnstileGate(state, state.status === "invalid" || state.status === "refused", widget);
 
   if (state.status === "done") {
     return <p className="text-body-m text-fg">{fillTemplate(notifyDone, { email: state.email, query })}</p>;
@@ -418,9 +425,17 @@ function NotifyForm({
       action={action}
       noValidate
       className="flex w-full flex-col gap-2 lg:w-auto lg:flex-row lg:flex-wrap"
-      onSubmit={submitNotify}
+      onSubmit={(event) => {
+        if (!gate.token) {
+          event.preventDefault();
+          return;
+        }
+        submitNotify(event);
+        if (!event.defaultPrevented) gate.consume();
+      }}
     >
       <input type="hidden" name="query" value={query} />
+      <TurnstileField ref={widget} siteKey={bot.siteKey} action={bot.action} onToken={gate.onToken} />
       <input
         name="email"
         type="email"
@@ -438,7 +453,7 @@ function NotifyForm({
       />
       <button
         type="submit"
-        disabled={pending}
+        disabled={pending || gate.token === null}
         className="inline-flex h-12 w-full items-center justify-center rounded-button border border-line-darken bg-surface px-6 text-body-l text-fg disabled:cursor-default lg:w-auto"
       >
         {notify}

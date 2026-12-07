@@ -66,6 +66,12 @@ export const gradeFormSchema = z
     categories: z.array(z.string().min(1)).min(1),
     states: z.array(z.string().min(1)).min(1),
     defaultState: z.string().min(1),
+    bot: z
+      .object({
+        siteKey: z.string().min(1),
+        action: z.string().min(1),
+      })
+      .optional(),
     search: placeSearchSettingsSchema,
     addressSearch: z.object({ available: z.boolean() }),
     words: z.record(z.string(), z.string()),

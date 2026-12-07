@@ -2,6 +2,7 @@
 
 import { z } from "zod";
 import { backendApiOrigin, backendSiteOrigin } from "@/lib/api/backend";
+import { readBotToken } from "@/lib/turnstile";
 import { wordingSentence } from "@/lib/api/wording";
 import {
   contactSchema,
@@ -65,6 +66,7 @@ async function postContact(input: {
   email: string;
   message: string;
   website: string;
+  botToken: string;
 }): Promise<PostResult> {
   const response = await fetch(`${backendApiOrigin()}/api/v1/contact`, {
     method: "POST",
@@ -78,6 +80,7 @@ async function postContact(input: {
       email: input.email,
       message: input.message,
       website: input.website,
+      botToken: input.botToken,
     }),
     cache: "no-store",
     signal: AbortSignal.timeout(SEND_LIMIT_MS),
@@ -146,6 +149,7 @@ export async function sendContactMessage(previous: ContactFormState, formData: F
         email: parsed.data.email,
         message: parsed.data.message,
         website: raw.website,
+        botToken: readBotToken(formData),
       }),
       new Promise<never>((_, reject) => {
         timer = setTimeout(() => reject(new Error("timeout")), SEND_LIMIT_MS);

@@ -5,6 +5,7 @@ import { z } from "zod";
 import { backendApiOrigin, backendSiteOrigin } from "@/lib/api/backend";
 import { freshStamp } from "@/lib/api/grade-form";
 import { wordingSentence } from "@/lib/api/wording";
+import { readBotToken } from "@/lib/turnstile";
 import { GRADE_ERROR, parseGrade, type GradeField, type GradeState, type GradeValues } from "./schema";
 
 const SEND_LIMIT_MS = 8_000;
@@ -30,6 +31,7 @@ const FIELD_BY_CODE: Record<string, GradeField> = {
   website_required: "website",
   invalid_city: "city",
   form_expired: "form",
+  bot_refused: "form",
   rate_limited: "form",
   scan_busy: "form",
   scans_paused: "form",
@@ -51,6 +53,7 @@ function readValues(formData: FormData): GradeValues {
     placeId: String(formData.get("placeId") ?? ""),
     selection: String(formData.get("selection") ?? ""),
     started: String(formData.get("started") ?? ""),
+    botToken: readBotToken(formData),
     message: String(formData.get("message") ?? ""),
   };
 }
@@ -62,6 +65,7 @@ function gradeBody(values: GradeValues): Record<string, unknown> {
     consent: true,
     marketing: values.marketing,
     started: values.started,
+    botToken: values.botToken,
     message: "",
     landing: "/",
     locale: "en",

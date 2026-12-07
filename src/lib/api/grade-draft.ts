@@ -17,6 +17,7 @@ export type GradeDraft = {
   categories: readonly string[];
   states: readonly string[];
   defaultState: string;
+  bot: { siteKey: string; action: string };
   addressSearch: boolean;
   search: PlaceSearchSettings;
   copy: GradeCopy;

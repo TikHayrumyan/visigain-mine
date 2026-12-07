@@ -11,6 +11,9 @@ dependencies:
   '@fontsource/poppins':
     specifier: 5.3.0
     version: 5.3.0
+  '@marsidev/react-turnstile':
+    specifier: ^1.6.4
+    version: 1.6.4(react-dom@19.3.0)(react@19.3.0)
   clsx:
     specifier: ^2.1.1
     version: 2.1.1
@@ -881,6 +884,16 @@ packages:
   /@keyv/serialize@1.1.1:
     resolution: {integrity: sha512-dXn3FZhPv0US+7dtJsIi2R+c7qWYiReoEh5zUntWCf4oSpMNib8FDhSoed6m3QyZdx5hK7iLFkYk3rNxwt8vTA==}
     dev: true
+
+  /@marsidev/react-turnstile@1.6.4(react-dom@19.3.0)(react@19.3.0):
+    resolution: {integrity: sha512-9LTY0dx3Sm+R3vzDeTQB10qc7Nf1gRntUMJUO0pGjJcwuA7+7qQtX3jyVjtkzExWLAPI+QZlmNwSq/aLPl3iig==}
+    peerDependencies:
+      react: ^17.0.2 || ^18.0.0 || ^19.0
+      react-dom: ^17.0.2 || ^18.0.0 || ^19.0
+    dependencies:
+      react: 19.3.0
+      react-dom: 19.3.0(react@19.3.0)
+    dev: false
 
   /@next/env@16.4.6:
     resolution: {integrity: sha512-SunBjJ6t+oBtecS3dTjdVuMhUogP5wD/vrGL5EVuQYM1iS4O5ilL51HkiJ3sPjMzRHiCChvr4dbaSJbR7F3lxA==}

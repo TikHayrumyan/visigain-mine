@@ -1,6 +1,7 @@
 "use client";
 
 import { motion, useReducedMotion } from "motion/react";
+import { PRODUCTION_SITE_KEY } from "@/lib/turnstile";
 import { ContactAside } from "./contact-aside";
 import { ContactForm } from "./contact-form";
 
@@ -20,7 +21,7 @@ export function ContactSection() {
           viewport={{ once: true, amount: 0.2 }}
           transition={reduceMotion ? { duration: 0 } : REVEAL}
         >
-          <ContactForm />
+          <ContactForm siteKey={PRODUCTION_SITE_KEY} />
         </motion.div>
         <motion.div
           className="min-w-0 lg:basis-133.75 lg:shrink"

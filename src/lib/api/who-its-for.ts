@@ -1,5 +1,6 @@
 import "server-only";
 
+import { PRODUCTION_SITE_KEY } from "@/lib/turnstile";
 import { backendApiOrigin, backendSiteOrigin } from "./backend";
 import {
   categoryCatalogSchema,
@@ -92,5 +93,6 @@ export async function whoItsForContent(): Promise<WhoItsForContent> {
     supported: entry(entries, "site.web.who.supported") ?? DESIGN.supported,
     idleCount: catalog ? `${catalog.googleCategoryTotal} categories` : null,
     rows: catalog ? marqueeRows(catalog) : null,
+    bot: catalog?.bot ?? { siteKey: PRODUCTION_SITE_KEY, action: "type_request" },
   };
 }

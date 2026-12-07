@@ -1,6 +1,7 @@
 import "server-only";
 
 import { z } from "zod";
+import { PRODUCTION_SITE_KEY } from "@/lib/turnstile";
 import { backendApiOrigin, backendSiteOrigin } from "./backend";
 import type { CheckFailure, KnownCrawler } from "@/lib/free-tools/result";
 
@@ -16,6 +17,17 @@ const crawlerSchema = z
 
 const catalogueSchema = z
   .object({
+    bot: z
+      .object({
+        siteKey: z.string().min(1),
+        actions: z
+          .object({
+            aiCrawlers: z.string().min(1).optional(),
+            businessProfile: z.string().min(1).optional(),
+          })
+          .optional(),
+      })
+      .optional(),
     aiCrawlers: z
       .object({
         available: z.boolean().optional(),
@@ -33,6 +45,9 @@ const catalogueSchema = z
   .passthrough();
 
 export type FreeToolsCatalogue = {
+  siteKey: string;
+  crawlerAction: string;
+  profileAction: string;
   crawlersAvailable: boolean;
   profileAvailable: boolean;
   attribution: string | null;
@@ -40,6 +55,9 @@ export type FreeToolsCatalogue = {
 };
 
 const FALLBACK: FreeToolsCatalogue = {
+  siteKey: PRODUCTION_SITE_KEY,
+  crawlerAction: "free_tool_ai_crawlers",
+  profileAction: "free_tool_business_profile",
   crawlersAvailable: true,
   profileAvailable: true,
   attribution: "google_maps",
@@ -76,6 +94,9 @@ export async function freeTools(): Promise<FreeToolsCatalogue> {
     });
 
     return {
+      siteKey: parsed.data.bot?.siteKey || FALLBACK.siteKey,
+      crawlerAction: parsed.data.bot?.actions?.aiCrawlers || FALLBACK.crawlerAction,
+      profileAction: parsed.data.bot?.actions?.businessProfile || FALLBACK.profileAction,
       crawlersAvailable: parsed.data.aiCrawlers?.available !== false,
       profileAvailable:
         parsed.data.businessProfile?.enabled !== false && parsed.data.businessProfile?.available !== false,
@@ -101,6 +122,7 @@ const errorSchema = z
   .passthrough();
 
 function failureOf(status: number, code: string, key: string): CheckFailure {
+  if (code === "bot_refused" || key.endsWith("we_could_not_confirm_that_you")) return "person";
   if (code === "invalid_domain" || key.endsWith("that_doesn_t_look_like_a")) return "website";
   if (code === "site_unreachable" || key.endsWith("site_unreachable")) return "unreachable";
   if (status === 429 || code === "rate_limited") return "rate";

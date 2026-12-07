@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useId, useState, type FormEvent, type KeyboardEvent } from "react";
+import { useActionState, useId, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { TurnstileField, useTurnstileGate, type TurnstileHandle } from "@/components/security/turnstile";
 import { PRIMARY_BUTTON } from "@/components/ui/button-styles";
 import { usePlaceSearch } from "@/components/home/hero/use-place-search";
 import type { PlaceSearchSettings, PlaceSuggestion } from "@/lib/api/places";
@@ -65,15 +66,21 @@ function ProfileReport({
 
 /** The same place search as the grade, then one listing check. */
 export function ProfileForm({
+  siteKey,
+  action,
   search,
   showAttribution,
   copy,
 }: {
+  siteKey: string;
+  action: string;
   search: PlaceSearchSettings;
   showAttribution: boolean;
   copy: ToolCopy;
 }) {
   const [state, formAction, pending] = useActionState(checkProfile, null);
+  const widget = useRef<TurnstileHandle>(null);
+  const gate = useTurnstileGate(state, state !== null, widget);
   const [query, setQuery] = useState("");
   const [picked, setPicked] = useState<Picked | null>(null);
   const [active, setActive] = useState(0);
@@ -131,7 +138,11 @@ export function ProfileForm({
   }
 
   function onSubmit(event: FormEvent<HTMLFormElement>): void {
-    if (!picked) event.preventDefault();
+    if (!picked || !gate.token) {
+      event.preventDefault();
+      return;
+    }
+    gate.consume();
   }
 
   return (
@@ -204,10 +215,11 @@ export function ProfileForm({
         <button
           type="submit"
           className={`${PRIMARY_BUTTON} h-12 w-fit px-5`}
-          disabled={pending || !picked}
+          disabled={pending || !picked || gate.token === null}
         >
           {pending ? copy.working : copy.profileButton}
         </button>
+        <TurnstileField ref={widget} siteKey={siteKey} action={action} onToken={gate.onToken} />
       </form>
       {state?.status === "ready" ? (
         <ProfileReport result={state.result} copy={copy} name={pickedName} address={pickedAddress} />

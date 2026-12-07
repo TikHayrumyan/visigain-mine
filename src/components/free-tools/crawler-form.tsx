@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useState } from "react";
+import { useActionState, useRef, useState, type FormEvent } from "react";
+import { TurnstileField, useTurnstileGate, type TurnstileHandle } from "@/components/security/turnstile";
 import { PRIMARY_BUTTON } from "@/components/ui/button-styles";
 import type { ToolCopy } from "@/lib/free-tools/copy";
 import { failureMessage } from "@/lib/free-tools/failure";
@@ -61,14 +62,24 @@ function CrawlerReport({ result, copy }: { result: CrawlerResult; copy: ToolCopy
 }
 
 /** The website field for the crawler check. */
-export function CrawlerForm({ copy }: { copy: ToolCopy }) {
+export function CrawlerForm({ siteKey, action, copy }: { siteKey: string; action: string; copy: ToolCopy }) {
   const [state, formAction, pending] = useActionState(checkCrawlers, null);
   const [website, setWebsite] = useState("");
+  const widget = useRef<TurnstileHandle>(null);
+  const gate = useTurnstileGate(state, state !== null, widget);
   const message = state && isCheckFailure(state.status) ? state.status : null;
+
+  function onSubmit(event: FormEvent<HTMLFormElement>): void {
+    if (!gate.token) {
+      event.preventDefault();
+      return;
+    }
+    gate.consume();
+  }
 
   return (
     <div className="flex max-w-200 flex-col gap-8">
-      <form action={formAction} noValidate className="flex flex-col gap-4">
+      <form action={formAction} noValidate onSubmit={onSubmit} className="flex flex-col gap-4">
         <input
           type="text"
           name="message"
@@ -102,10 +113,11 @@ export function CrawlerForm({ copy }: { copy: ToolCopy }) {
         <button
           type="submit"
           className={`${PRIMARY_BUTTON} h-12 w-fit px-5`}
-          disabled={pending}
+          disabled={pending || gate.token === null}
         >
           {pending ? copy.working : copy.crawlersButton}
         </button>
+        <TurnstileField ref={widget} siteKey={siteKey} action={action} onToken={gate.onToken} />
       </form>
       {state?.status === "ready" ? <CrawlerReport result={state.result} copy={copy} /> : null}
     </div>

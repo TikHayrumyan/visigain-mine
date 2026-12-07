@@ -35,6 +35,8 @@ export default async function BusinessProfilePage() {
         <div className="mx-auto w-full max-w-360 px-5 lg:px-30">
           {catalogue.profileAvailable ? (
             <ProfileForm
+              siteKey={catalogue.siteKey}
+              action={catalogue.profileAction}
               search={search}
               showAttribution={catalogue.attribution === "google_maps"}
               copy={copy}

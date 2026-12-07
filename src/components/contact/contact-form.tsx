@@ -2,8 +2,9 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useActionState, useState, type FormEvent } from "react";
+import { useActionState, useRef, useState, type FormEvent } from "react";
 import { useFormStatus } from "react-dom";
+import { TurnstileField, useTurnstileGate, type TurnstileHandle } from "@/components/security/turnstile";
 import { PRIMARY_BUTTON } from "@/components/ui/button-styles";
 import { sendContactMessage } from "./send-message";
 import {
@@ -25,8 +26,10 @@ function inputClass(invalid: boolean): string {
 }
 
 /** The contact form. Typed fields stay in state, so a failed send does not wipe them. */
-export function ContactForm() {
+export function ContactForm({ siteKey }: { siteKey: string }) {
   const [state, formAction] = useActionState(sendContactMessage, initialContactState);
+  const widget = useRef<TurnstileHandle>(null);
+  const gate = useTurnstileGate(state, state.status !== "idle", widget);
   const [touched, setTouched] = useState<Partial<Record<FieldName, string | null>>>({});
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -54,6 +57,11 @@ export function ContactForm() {
   };
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
+    if (!gate.token) {
+      event.preventDefault();
+      return;
+    }
+
     const form = event.currentTarget;
     const parsed = contactSchema.safeParse({
       name: valueOf(form, "name"),
@@ -63,6 +71,7 @@ export function ContactForm() {
     });
     if (parsed.success) {
       setTouched({});
+      gate.consume();
       return;
     }
     event.preventDefault();
@@ -186,8 +195,9 @@ export function ContactForm() {
           </div>
         ) : null}
 
+        <TurnstileField ref={widget} siteKey={siteKey} onToken={gate.onToken} />
         <div className="flex flex-col gap-3 pt-1 lg:flex-row lg:items-center lg:gap-5">
-          <SubmitButton failed={state.status === "failed"} />
+          <SubmitButton failed={state.status === "failed"} locked={gate.token === null} />
           <p className="min-w-0 text-body-s text-muted lg:flex-1">
             By submitting this form you agree that we may use what you send to reply to you, as our{" "}
             <Link
@@ -205,12 +215,12 @@ export function ContactForm() {
 }
 
 /** The green send button. Pending comes from the form action, so the label can switch without its own state. */
-function SubmitButton({ failed }: { failed: boolean }) {
+function SubmitButton({ failed, locked }: { failed: boolean; locked: boolean }) {
   const { pending } = useFormStatus();
   return (
     <button
       type="submit"
-      disabled={pending}
+      disabled={pending || locked}
       className={`${PRIMARY_BUTTON} h-12 w-full shrink-0 cursor-pointer px-6 whitespace-nowrap disabled:cursor-default lg:w-auto`}
     >
       {pending ? "Sending…" : failed ? "Try again" : "Send message"}
