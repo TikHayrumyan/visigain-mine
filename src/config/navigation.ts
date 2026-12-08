@@ -4,7 +4,11 @@ export interface NavLink {
 }
 
 export const FREE_SCAN: NavLink = { label: "Get Your Free Scan", href: "/scan" };
-export const LOGIN: NavLink = { label: "Log in", href: "/login" };
+
+/** Paths into the separate dashboard app. They change when that app has its own host. */
+export const LOGIN: NavLink = { label: "Log in", href: "/signin" };
+export const BUY_REPORT = "/signin?next=/dashboard/buy";
+export const START_MONITORING = "/signin?next=/dashboard/monitoring";
 
 export const PRIMARY_NAV: readonly NavLink[] = [
   { label: "How it works", href: "/#how-it-works" },

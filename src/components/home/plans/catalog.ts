@@ -1,4 +1,4 @@
-import { CONTACT, FREE_SCAN } from "@/config/navigation";
+import { BUY_REPORT, CONTACT, FREE_SCAN, START_MONITORING } from "@/config/navigation";
 
 export type Plan = {
   tag: string;
@@ -15,10 +15,6 @@ export type Plan = {
   href: string;
   highlighted: boolean;
 };
-
-const PRICING = "/pricing";
-const REPORT_CHECKOUT = "/checkout/report";
-const MONITORING_CHECKOUT = "/checkout/monitoring";
 
 export const PLANS: readonly Plan[] = [
   {
@@ -45,7 +41,7 @@ export const PLANS: readonly Plan[] = [
       "Credit toward Monitoring or services for 14 days",
     ],
     cta: "Get the report",
-    href: PRICING,
+    href: BUY_REPORT,
     highlighted: false,
   },
   {
@@ -57,7 +53,7 @@ export const PLANS: readonly Plan[] = [
     figure: "price",
     features: ["Weekly checks", "Alerts when something changes", "Monthly progress report"],
     cta: "Start monitoring",
-    href: PRICING,
+    href: START_MONITORING,
     highlighted: true,
   },
   {
@@ -77,11 +73,9 @@ export const PLANS: readonly Plan[] = [
  * The pricing page's cards. The full report is $199 here; Home still shows $99.
  * The mobile frame's plan card still says $99, which the design notes flag as a mistake.
  */
-export const PAGE_PLANS: readonly Plan[] = PLANS.map((plan) => {
-  if (plan.price === "$99") return { ...plan, price: "$199", href: REPORT_CHECKOUT };
-  if (plan.name === "Monitoring") return { ...plan, href: MONITORING_CHECKOUT };
-  return plan;
-});
+export const PAGE_PLANS: readonly Plan[] = PLANS.map((plan) =>
+  plan.price === "$99" ? { ...plan, price: "$199" } : plan,
+);
 
 const API_PRICE = {
   "Free Scan": "free",

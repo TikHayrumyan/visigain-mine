@@ -10,7 +10,7 @@ import { AreaScoresCard } from "@/components/home/hero/area-scores-card";
 import { HeroSurface } from "@/components/home/hero/hero-surface";
 import styles from "@/components/home/hero/hero.module.css";
 import { PRIMARY_BUTTON } from "@/components/ui/button-styles";
-import { LOGIN } from "@/config/navigation";
+import { BUY_REPORT, LOGIN } from "@/config/navigation";
 
 const AREAS = [
   { name: "Findability", score: 74.5, bar: "bg-green" },
@@ -293,7 +293,7 @@ function ReportOffer({ label, locked = null }: { label: string; locked?: string 
           Every finding, with the exact fix
         </h2>
         {locked ? <p className="mt-4 max-w-160 text-body-l text-muted">{locked}</p> : null}
-        <Link href="/checkout/report" className={`${PRIMARY_BUTTON} mt-6 h-12 px-6 lg:mt-11`}>
+        <Link href={BUY_REPORT} className={`${PRIMARY_BUTTON} mt-6 h-12 px-6 lg:mt-11`}>
           {label}
         </Link>
         <p className="mt-4 max-w-160 text-body-m text-faint">
