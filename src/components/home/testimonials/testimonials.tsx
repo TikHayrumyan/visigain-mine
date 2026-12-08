@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Swiper, SwiperSlide } from "swiper/react";
 import type { Swiper as SwiperClass } from "swiper";
 import "swiper/css";
-import { TESTIMONIALS, type Testimonial } from "./quotes";
+import type { TestimonialCard } from "@/lib/social-proof";
 
 /** One card per click, the same 0.6s ease-in-out the track and the progress bar share. */
 const SLIDE_MS = 600;
@@ -17,7 +17,7 @@ function trackSize(width: number) {
   return { offset: 20, gap: 12, slide: width - 60 };
 }
 
-export function Testimonials() {
+export function Testimonials({ items }: { items: readonly TestimonialCard[] }) {
   const frame = useRef<HTMLDivElement>(null);
   const swiper = useRef<SwiperClass | null>(null);
   const [index, setIndex] = useState(0);
@@ -84,8 +84,8 @@ export function Testimonials() {
           onSlideChange={sync}
           className="w-full"
         >
-          {TESTIMONIALS.map((item) => (
-            <SwiperSlide key={item.name} className="flex! h-auto!" style={{ width: track.slide }}>
+          {items.map((item) => (
+            <SwiperSlide key={item.id} className="flex! h-auto!" style={{ width: track.slide }}>
               <TestimonialCard item={item} />
             </SwiperSlide>
           ))}
@@ -97,14 +97,14 @@ export function Testimonials() {
           className="relative h-1 w-30 overflow-hidden rounded-pill bg-line"
           role="progressbar"
           aria-valuemin={1}
-          aria-valuemax={TESTIMONIALS.length}
+          aria-valuemax={items.length}
           aria-valuenow={index + 1}
           aria-label="Testimonial"
         >
           <div
             className="absolute top-0 left-0 h-1 w-10 rounded-pill bg-ink"
             style={{
-              transform: `translateX(${index * 40}px)`,
+              transform: `translateX(${items.length > 1 ? index * (80 / (items.length - 1)) : 0}px)`,
               transition: `transform ${SLIDE_MS}ms ease-in-out`,
             }}
           />
@@ -114,7 +114,11 @@ export function Testimonials() {
   );
 }
 
-function TestimonialCard({ item }: { item: Testimonial }) {
+function Portrait({ src }: { src: string }) {
+  return <Image src={src} alt="" width={48} height={48} className="size-12 shrink-0 rounded-full object-cover" />;
+}
+
+function TestimonialCard({ item }: { item: TestimonialCard }) {
   return (
     <article className="flex h-full w-full flex-col gap-2 lg:h-105 lg:flex-row">
       <div className="flex flex-1 flex-col justify-between gap-10 rounded-card-lg bg-ink p-6 lg:h-full lg:min-w-0 lg:gap-0 lg:px-10 lg:py-9">
@@ -129,27 +133,23 @@ function TestimonialCard({ item }: { item: Testimonial }) {
           <p className="font-display text-headline-s text-white lg:text-headline-m">{item.quote}</p>
         </div>
         <div className="flex items-center gap-3.5">
-          <Image
-            src={item.photo}
-            alt=""
-            width={48}
-            height={48}
-            className="size-12 shrink-0 rounded-full object-cover"
-          />
+          {item.photo ? <Portrait src={item.photo} /> : null}
           <div className="flex min-w-0 flex-col gap-0.5">
             <p className="text-label-l text-white">{item.name}</p>
             <p className="text-body-m text-faint">{item.role}</p>
           </div>
         </div>
       </div>
-      <div
-        className={`flex flex-col gap-2 rounded-card-lg p-6 text-ink lg:h-full lg:w-[calc(100%*384/1200)] lg:shrink-0 lg:justify-between lg:gap-0 lg:p-9 ${item.tone}`}
-      >
-        <p className="font-display text-[48px] leading-20 tracking-[-0.04em] whitespace-nowrap lg:text-[80px]">
-          {item.metric}
-        </p>
-        <p className="font-display text-[16px] leading-6.5 tracking-[-0.015em] lg:text-title-l">{item.metricLabel}</p>
-      </div>
+      {item.metric || item.metricLabel ? (
+        <div
+          className={`flex flex-col gap-2 rounded-card-lg p-6 text-ink lg:h-full lg:w-[calc(100%*384/1200)] lg:shrink-0 lg:justify-between lg:gap-0 lg:p-9 ${item.tone}`}
+        >
+          <p className="font-display text-[48px] leading-20 tracking-[-0.04em] whitespace-nowrap lg:text-[80px]">
+            {item.metric}
+          </p>
+          <p className="font-display text-[16px] leading-6.5 tracking-[-0.015em] lg:text-title-l">{item.metricLabel}</p>
+        </div>
+      ) : null}
     </article>
   );
 }
