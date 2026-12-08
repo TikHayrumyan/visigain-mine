@@ -1,7 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { backendApiOrigin } from "@/lib/api/backend";
+import { backendFetch } from "@/lib/api/backend-fetch";
 import { readBotToken } from "@/lib/turnstile";
 import { waitlistRequestSchema, wordingEntriesSchema, type WaitlistState } from "@/lib/api/categories";
 
@@ -22,10 +22,8 @@ function wordingNamespace(key: string): string {
 
 async function sentence(key: string, fallback: string): Promise<string> {
   try {
-    const response = await fetch(`${backendApiOrigin()}/api/v1/wordings?locale=en&ns=${wordingNamespace(key)}`, {
-      headers: { accept: "application/json" },
+    const response = await backendFetch(`/api/v1/wordings?locale=en&ns=${wordingNamespace(key)}`, {
       signal: AbortSignal.timeout(SEND_LIMIT_MS),
-      next: { revalidate: 60 },
     });
 
     if (!response.ok) return fallback;
@@ -61,19 +59,14 @@ export async function requestBusinessType(_previous: WaitlistState, formData: Fo
   }
 
   try {
-    const response = await fetch(`${backendApiOrigin()}/api/v1/categories/waitlist`, {
+    const response = await backendFetch("/api/v1/categories/waitlist", {
       method: "POST",
-      headers: {
-        accept: "application/json",
-        "content-type": "application/json",
-      },
-      body: JSON.stringify({
+      body: {
         email: parsed.data.email,
         query: parsed.data.query,
         locale: "en",
         botToken: parsed.data.botToken,
-      }),
-      cache: "no-store",
+      },
       signal: AbortSignal.timeout(SEND_LIMIT_MS),
     });
 

@@ -62,11 +62,19 @@ function CrawlerReport({ result, copy }: { result: CrawlerResult; copy: ToolCopy
 }
 
 /** The website field for the crawler check. */
-export function CrawlerForm({ siteKey, action, copy }: { siteKey: string; action: string; copy: ToolCopy }) {
+export function CrawlerForm({
+  siteKey,
+  action,
+  copy,
+}: {
+  siteKey: string | null;
+  action: string | null;
+  copy: ToolCopy;
+}) {
   const [state, formAction, pending] = useActionState(checkCrawlers, null);
   const [website, setWebsite] = useState("");
   const widget = useRef<TurnstileHandle>(null);
-  const gate = useTurnstileGate(state, state !== null, widget);
+  const gate = useTurnstileGate(state, state !== null && isCheckFailure(state.status), widget);
   const message = state && isCheckFailure(state.status) ? state.status : null;
 
   function onSubmit(event: FormEvent<HTMLFormElement>): void {
@@ -117,7 +125,9 @@ export function CrawlerForm({ siteKey, action, copy }: { siteKey: string; action
         >
           {pending ? copy.working : copy.crawlersButton}
         </button>
-        <TurnstileField ref={widget} siteKey={siteKey} action={action} onToken={gate.onToken} />
+        {siteKey && action ? (
+          <TurnstileField ref={widget} siteKey={siteKey} action={action} onToken={gate.onToken} />
+        ) : null}
       </form>
       {state?.status === "ready" ? <CrawlerReport result={state.result} copy={copy} /> : null}
     </div>

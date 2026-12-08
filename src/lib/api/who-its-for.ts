@@ -1,7 +1,6 @@
 import "server-only";
 
-import { PRODUCTION_SITE_KEY } from "@/lib/turnstile";
-import { backendApiOrigin } from "./backend";
+import { backendFetch } from "./backend-fetch";
 import {
   categoryCatalogSchema,
   fillTemplate,
@@ -26,11 +25,7 @@ const DESIGN = {
 
 async function readJson(path: string): Promise<unknown> {
   try {
-    const response = await fetch(`${backendApiOrigin()}${path}`, {
-      headers: { accept: "application/json" },
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-      next: { revalidate: 60 },
-    });
+    const response = await backendFetch(path, { signal: AbortSignal.timeout(TIMEOUT_MS) });
 
     if (!response.ok) return null;
 
@@ -93,6 +88,6 @@ export async function whoItsForContent(): Promise<WhoItsForContent> {
     supported: entry(entries, "site.web.who.supported") ?? DESIGN.supported,
     idleCount: catalog ? `${catalog.googleCategoryTotal} categories` : null,
     rows: catalog ? marqueeRows(catalog) : null,
-    bot: catalog?.bot ?? { siteKey: PRODUCTION_SITE_KEY, action: "type_request" },
+    bot: catalog?.bot ?? null,
   };
 }

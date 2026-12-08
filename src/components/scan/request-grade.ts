@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { backendApiOrigin } from "@/lib/api/backend";
+import { backendFetch } from "@/lib/api/backend-fetch";
 import { freshStamp } from "@/lib/api/grade-form";
 import { wordingSentence } from "@/lib/api/wording";
 import { readBotToken } from "@/lib/turnstile";
@@ -122,14 +122,9 @@ export async function requestGrade(_previous: GradeState, formData: FormData): P
   let viewToken = "";
 
   try {
-    const response = await fetch(`${backendApiOrigin()}/api/v1/places/scan`, {
+    const response = await backendFetch("/api/v1/places/scan", {
       method: "POST",
-      headers: {
-        accept: "application/json",
-        "content-type": "application/json",
-      },
-      body: JSON.stringify(gradeBody(parsed)),
-      cache: "no-store",
+      body: gradeBody(parsed),
       signal: AbortSignal.timeout(SEND_LIMIT_MS),
     });
 

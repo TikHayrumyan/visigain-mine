@@ -1,6 +1,6 @@
 import "server-only";
 
-import { backendApiOrigin } from "./backend";
+import { backendFetch } from "./backend-fetch";
 import { wordingEntriesSchema } from "./categories";
 
 const TIMEOUT_MS = 2_500;
@@ -13,10 +13,8 @@ function namespace(key: string): string {
 /** English sentences for one wording namespace. An empty record means the request failed. */
 export async function wordingEntries(ns: string): Promise<Record<string, string>> {
   try {
-    const response = await fetch(`${backendApiOrigin()}/api/v1/wordings?locale=en&ns=${ns}`, {
-      headers: { accept: "application/json" },
+    const response = await backendFetch(`/api/v1/wordings?locale=en&ns=${ns}`, {
       signal: AbortSignal.timeout(TIMEOUT_MS),
-      next: { revalidate: 60 },
     });
 
     if (!response.ok) return {};

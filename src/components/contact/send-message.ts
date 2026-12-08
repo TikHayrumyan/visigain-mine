@@ -1,10 +1,11 @@
 "use server";
 
 import { z } from "zod";
-import { backendApiOrigin } from "@/lib/api/backend";
+import { backendFetch } from "@/lib/api/backend-fetch";
 import { readBotToken } from "@/lib/turnstile";
 import { wordingSentence } from "@/lib/api/wording";
 import {
+  TOPIC_CODE,
   contactSchema,
   FIELD_ERROR,
   fieldErrors,
@@ -12,6 +13,7 @@ import {
   initialContactState,
   type ContactFormState,
   type FieldName,
+  type Topic,
 } from "./schema";
 
 /** A handoff that never settles becomes the failed state. */
@@ -60,30 +62,25 @@ async function failedSentence(key: string): Promise<string> {
   return wordingSentence(GLOBAL_ERROR, GLOBAL_FALLBACK);
 }
 
-/** Posts the message. `topic` is the selected chip label. */
+/** Posts the message. The chip label is sent as its topic code. */
 async function postContact(input: {
   name: string;
   email: string;
   message: string;
-  topic: string;
+  topic: Topic;
   website: string;
   botToken: string;
 }): Promise<PostResult> {
-  const response = await fetch(`${backendApiOrigin()}/api/v1/contact`, {
+  const response = await backendFetch("/api/v1/contact", {
     method: "POST",
-    headers: {
-      accept: "application/json",
-      "content-type": "application/json",
-    },
-    body: JSON.stringify({
+    body: {
       name: input.name,
       email: input.email,
       message: input.message,
-      topic: input.topic,
+      topic: TOPIC_CODE[input.topic],
       website: input.website,
       botToken: input.botToken,
-    }),
-    cache: "no-store",
+    },
     signal: AbortSignal.timeout(SEND_LIMIT_MS),
   });
 

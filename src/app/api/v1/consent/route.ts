@@ -1,4 +1,4 @@
-import { backendApiOrigin } from "@/lib/api/backend";
+import { backendFetch } from "@/lib/api/backend-fetch";
 import { consentBodySchema, noticeCookie } from "@/lib/consent";
 
 const TIMEOUT_MS = 8_000;
@@ -14,6 +14,16 @@ function sameSite(request: Request): boolean {
   } catch {
     return false;
   }
+}
+
+function visitorBid(request: Request): string | undefined {
+  const header = request.headers.get("cookie");
+  if (!header) return undefined;
+
+  return header
+    .split(";")
+    .map((part) => part.trim())
+    .find((part) => part.startsWith("vg_bid="));
 }
 
 function secureRequest(request: Request): boolean {
@@ -51,14 +61,11 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   try {
-    const upstream = await fetch(`${backendApiOrigin()}/api/v1/consent?event=${parsed.data.event}`, {
+    const upstream = await backendFetch(`/api/v1/consent?event=${parsed.data.event}`, {
       method: "POST",
-      headers: {
-        accept: "application/json",
-        "content-length": "0",
-      },
+      cookie: visitorBid(request),
+      secGpc: request.headers.get("sec-gpc") === "1",
       signal: AbortSignal.timeout(TIMEOUT_MS),
-      cache: "no-store",
     });
 
     if (!upstream.ok) {

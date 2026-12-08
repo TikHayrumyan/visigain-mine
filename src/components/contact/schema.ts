@@ -6,6 +6,16 @@ export type Topic = (typeof TOPICS)[number];
 
 export const DEFAULT_TOPIC: Topic = "Free grade";
 
+/** Chip label on the page, code in `POST /contact`. */
+export const TOPIC_CODE = {
+  "Free grade": "free_grade",
+  "Full report": "full_report",
+  Monitoring: "monitoring",
+  Partnership: "partnership",
+  Press: "press",
+  "Something else": "other",
+} as const satisfies Record<Topic, string>;
+
 export const FIELD_ERROR = {
   name: "Enter your name.",
   email: "Enter a valid email, like you@yourbusiness.com.",

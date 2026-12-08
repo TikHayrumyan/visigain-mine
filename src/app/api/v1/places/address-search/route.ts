@@ -1,4 +1,4 @@
-import { backendApiOrigin } from "@/lib/api/backend";
+import { backendFetch } from "@/lib/api/backend-fetch";
 import { placeSearchRequestSchema, placeSearchResponseSchema } from "@/lib/api/places";
 
 const SEARCH_TIMEOUT_MS = 8_000;
@@ -37,15 +37,10 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   try {
-    const upstream = await fetch(`${backendApiOrigin()}/api/v1/places/address-search`, {
+    const upstream = await backendFetch("/api/v1/places/address-search", {
       method: "POST",
-      headers: {
-        accept: "application/json",
-        "content-type": "application/json",
-      },
-      body: JSON.stringify(parsed.data),
+      body: parsed.data,
       signal: AbortSignal.timeout(SEARCH_TIMEOUT_MS),
-      cache: "no-store",
     });
 
     if (!upstream.ok) {

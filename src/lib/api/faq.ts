@@ -1,7 +1,7 @@
 import "server-only";
 
 import { z } from "zod";
-import { backendApiOrigin } from "./backend";
+import { backendFetch } from "./backend-fetch";
 
 const TIMEOUT_MS = 2_500;
 
@@ -19,11 +19,7 @@ export type FaqEntry = {
 /** Published questions for /faq. A failure leaves the page on its design copy. */
 export async function liveFaq(): Promise<readonly FaqEntry[] | null> {
   try {
-    const response = await fetch(`${backendApiOrigin()}/api/v1/faq`, {
-      headers: { accept: "application/json" },
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-      next: { revalidate: 60 },
-    });
+    const response = await backendFetch("/api/v1/faq", { signal: AbortSignal.timeout(TIMEOUT_MS) });
 
     if (!response.ok) return null;
 

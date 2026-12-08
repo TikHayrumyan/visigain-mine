@@ -1,7 +1,7 @@
 import "server-only";
 
 import { z } from "zod";
-import { backendApiOrigin } from "./backend";
+import { backendFetch } from "./backend-fetch";
 import { formatUsd } from "./money";
 
 const TIMEOUT_MS = 2_500;
@@ -46,11 +46,7 @@ export type LivePricing = {
 };
 
 async function readJson(path: string): Promise<unknown> {
-  const response = await fetch(`${backendApiOrigin()}${path}`, {
-    headers: { accept: "application/json" },
-    signal: AbortSignal.timeout(TIMEOUT_MS),
-    next: { revalidate: 60 },
-  });
+  const response = await backendFetch(path, { signal: AbortSignal.timeout(TIMEOUT_MS) });
 
   if (!response.ok) return null;
 

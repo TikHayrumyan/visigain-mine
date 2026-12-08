@@ -229,7 +229,9 @@ export function ScanForm({ draft }: { draft: GradeDraft }) {
         </label>
       </div>
 
-      <TurnstileField ref={widget} siteKey={draft.bot.siteKey} action={draft.bot.action} onToken={gate.onToken} />
+      {draft.bot ? (
+        <TurnstileField ref={widget} siteKey={draft.bot.siteKey} action={draft.bot.action} onToken={gate.onToken} />
+      ) : null}
       <SubmitButton label={draft.copy.button} working={draft.copy.working} locked={gate.token === null} />
       {shown("form") ? <p className="text-body-s text-grade-f">{shown("form")}</p> : null}
       {draft.place ? (

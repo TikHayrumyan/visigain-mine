@@ -106,7 +106,7 @@ export type WhoItsForContent = {
   idleCount: string | null;
   /** Three chip rows. Null when the catalog did not load: the section shows skeletons. */
   rows: readonly [readonly string[], readonly string[], readonly string[]] | null;
-  bot: { siteKey: string; action: string };
+  bot: { siteKey: string; action: string } | null;
 };
 
 export type WaitlistState =

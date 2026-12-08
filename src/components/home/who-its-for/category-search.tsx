@@ -52,7 +52,7 @@ export function CategorySearch({
   seeAll: string;
   supported: string;
   idleCount: string | null;
-  bot: { siteKey: string; action: string };
+  bot: { siteKey: string; action: string } | null;
 }) {
   const listId = useId();
   const fieldRef = useRef<HTMLInputElement>(null);
@@ -396,7 +396,7 @@ function NotifyForm({
   query: string;
   notify: string;
   notifyDone: string;
-  bot: { siteKey: string; action: string };
+  bot: { siteKey: string; action: string } | null;
 }) {
   const [state, action, pending] = useActionState(requestBusinessType, initialWaitlistState);
   const [asking, setAsking] = useState(false);
@@ -435,7 +435,7 @@ function NotifyForm({
       }}
     >
       <input type="hidden" name="query" value={query} />
-      <TurnstileField ref={widget} siteKey={bot.siteKey} action={bot.action} onToken={gate.onToken} />
+      {bot ? <TurnstileField ref={widget} siteKey={bot.siteKey} action={bot.action} onToken={gate.onToken} /> : null}
       <input
         name="email"
         type="email"

@@ -72,15 +72,15 @@ export function ProfileForm({
   showAttribution,
   copy,
 }: {
-  siteKey: string;
-  action: string;
+  siteKey: string | null;
+  action: string | null;
   search: PlaceSearchSettings;
   showAttribution: boolean;
   copy: ToolCopy;
 }) {
   const [state, formAction, pending] = useActionState(checkProfile, null);
   const widget = useRef<TurnstileHandle>(null);
-  const gate = useTurnstileGate(state, state !== null, widget);
+  const gate = useTurnstileGate(state, state !== null && isCheckFailure(state.status), widget);
   const [query, setQuery] = useState("");
   const [picked, setPicked] = useState<Picked | null>(null);
   const [active, setActive] = useState(0);
@@ -219,7 +219,9 @@ export function ProfileForm({
         >
           {pending ? copy.working : copy.profileButton}
         </button>
-        <TurnstileField ref={widget} siteKey={siteKey} action={action} onToken={gate.onToken} />
+        {siteKey && action ? (
+          <TurnstileField ref={widget} siteKey={siteKey} action={action} onToken={gate.onToken} />
+        ) : null}
       </form>
       {state?.status === "ready" ? (
         <ProfileReport result={state.result} copy={copy} name={pickedName} address={pickedAddress} />

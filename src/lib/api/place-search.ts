@@ -1,17 +1,15 @@
 import "server-only";
 
-import { backendApiOrigin } from "./backend";
+import { backendFetch } from "./backend-fetch";
 import { PLACE_SEARCH_DEFAULTS, placesFormSchema, type PlaceSearchSettings } from "./places";
 
 const FORM_TIMEOUT_MS = 2_500;
 
-/** Search settings for the hero field. Cached for a minute; a failure keeps the field as it is. */
+/** Search settings for the hero field. A failure keeps the field as it is. */
 export async function placeSearchSettings(): Promise<PlaceSearchSettings> {
   try {
-    const response = await fetch(`${backendApiOrigin()}/api/v1/places/form`, {
-      headers: { accept: "application/json" },
+    const response = await backendFetch("/api/v1/places/form", {
       signal: AbortSignal.timeout(FORM_TIMEOUT_MS),
-      next: { revalidate: 60 },
     });
 
     if (!response.ok) return PLACE_SEARCH_DEFAULTS;

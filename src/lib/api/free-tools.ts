@@ -1,8 +1,7 @@
 import "server-only";
 
 import { z } from "zod";
-import { PRODUCTION_SITE_KEY } from "@/lib/turnstile";
-import { backendApiOrigin } from "./backend";
+import { backendFetch } from "./backend-fetch";
 import type { CheckFailure, KnownCrawler } from "@/lib/free-tools/result";
 
 const TIMEOUT_MS = 2_500;
@@ -45,9 +44,9 @@ const catalogueSchema = z
   .passthrough();
 
 export type FreeToolsCatalogue = {
-  siteKey: string;
-  crawlerAction: string;
-  profileAction: string;
+  siteKey: string | null;
+  crawlerAction: string | null;
+  profileAction: string | null;
   crawlersAvailable: boolean;
   profileAvailable: boolean;
   attribution: string | null;
@@ -55,9 +54,9 @@ export type FreeToolsCatalogue = {
 };
 
 const FALLBACK: FreeToolsCatalogue = {
-  siteKey: PRODUCTION_SITE_KEY,
-  crawlerAction: "free_tool_ai_crawlers",
-  profileAction: "free_tool_business_profile",
+  siteKey: null,
+  crawlerAction: null,
+  profileAction: null,
   crawlersAvailable: true,
   profileAvailable: true,
   attribution: "google_maps",
@@ -67,11 +66,7 @@ const FALLBACK: FreeToolsCatalogue = {
 /** `GET /free-tools`: whether each check is on, and the crawler names. */
 export async function freeTools(): Promise<FreeToolsCatalogue> {
   try {
-    const response = await fetch(`${backendApiOrigin()}/api/v1/free-tools`, {
-      headers: { accept: "application/json" },
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-      next: { revalidate: 60 },
-    });
+    const response = await backendFetch("/api/v1/free-tools", { signal: AbortSignal.timeout(TIMEOUT_MS) });
 
     if (!response.ok) return FALLBACK;
 
@@ -94,9 +89,9 @@ export async function freeTools(): Promise<FreeToolsCatalogue> {
     });
 
     return {
-      siteKey: parsed.data.bot?.siteKey || FALLBACK.siteKey,
-      crawlerAction: parsed.data.bot?.actions?.aiCrawlers || FALLBACK.crawlerAction,
-      profileAction: parsed.data.bot?.actions?.businessProfile || FALLBACK.profileAction,
+      siteKey: parsed.data.bot?.siteKey ?? null,
+      crawlerAction: parsed.data.bot?.actions?.aiCrawlers ?? null,
+      profileAction: parsed.data.bot?.actions?.businessProfile ?? null,
       crawlersAvailable: parsed.data.aiCrawlers?.available !== false,
       profileAvailable:
         parsed.data.businessProfile?.enabled !== false && parsed.data.businessProfile?.available !== false,
@@ -138,15 +133,10 @@ export async function postFreeTool(
   body: Record<string, string>,
 ): Promise<{ ok: true; body: unknown } | { ok: false; failure: CheckFailure }> {
   try {
-    const response = await fetch(`${backendApiOrigin()}${path}`, {
+    const response = await backendFetch(path, {
       method: "POST",
-      headers: {
-        accept: "application/json",
-        "content-type": "application/json",
-      },
-      body: JSON.stringify(body),
+      body,
       signal: AbortSignal.timeout(SEND_LIMIT_MS),
-      cache: "no-store",
     });
 
     const json: unknown = await response.json().catch(() => null);

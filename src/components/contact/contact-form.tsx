@@ -26,10 +26,10 @@ function inputClass(invalid: boolean): string {
 }
 
 /** The contact form. Typed fields stay in state, so a failed send does not wipe them. */
-export function ContactForm({ siteKey }: { siteKey: string }) {
+export function ContactForm({ siteKey, action }: { siteKey: string | null; action: string | null }) {
   const [state, formAction] = useActionState(sendContactMessage, initialContactState);
   const widget = useRef<TurnstileHandle>(null);
-  const gate = useTurnstileGate(state, state.status !== "idle", widget);
+  const gate = useTurnstileGate(state, state.status === "failed" || state.status === "invalid", widget);
   const [touched, setTouched] = useState<Partial<Record<FieldName, string | null>>>({});
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -195,7 +195,9 @@ export function ContactForm({ siteKey }: { siteKey: string }) {
           </div>
         ) : null}
 
-        <TurnstileField ref={widget} siteKey={siteKey} onToken={gate.onToken} />
+        {siteKey && action ? (
+          <TurnstileField ref={widget} siteKey={siteKey} action={action} onToken={gate.onToken} />
+        ) : null}
         <div className="flex flex-col gap-3 pt-1 lg:flex-row lg:items-center lg:gap-5">
           <SubmitButton failed={state.status === "failed"} locked={gate.token === null} />
           <p className="min-w-0 text-body-s text-muted lg:flex-1">

@@ -1,7 +1,7 @@
 import "server-only";
 
 import { z } from "zod";
-import { backendApiOrigin } from "./backend";
+import { backendFetch } from "./backend-fetch";
 
 const TIMEOUT_MS = 2_500;
 
@@ -131,11 +131,7 @@ function taxa(value: unknown[] | undefined): ArticleTaxon[] {
 }
 
 async function readJson(path: string): Promise<{ ok: boolean; status: number; body: unknown }> {
-  const response = await fetch(`${backendApiOrigin()}${path}`, {
-    headers: { accept: "application/json" },
-    signal: AbortSignal.timeout(TIMEOUT_MS),
-    next: { revalidate: 60 },
-  });
+  const response = await backendFetch(path, { signal: AbortSignal.timeout(TIMEOUT_MS) });
 
   if (!response.ok) return { ok: false, status: response.status, body: null };
 

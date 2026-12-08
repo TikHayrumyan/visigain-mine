@@ -1,14 +1,13 @@
 "use client";
 
 import { motion, useReducedMotion } from "motion/react";
-import { PRODUCTION_SITE_KEY } from "@/lib/turnstile";
 import { ContactAside } from "./contact-aside";
 import { ContactForm } from "./contact-form";
 
 const REVEAL = { duration: 0.6, ease: [0, 0, 0.58, 1] as const };
 
 /** The form and the office column. They fade and rise, the office a short beat after the form. */
-export function ContactSection() {
+export function ContactSection({ siteKey, action }: { siteKey: string | null; action: string | null }) {
   const reduceMotion = useReducedMotion();
 
   return (
@@ -21,7 +20,7 @@ export function ContactSection() {
           viewport={{ once: true, amount: 0.2 }}
           transition={reduceMotion ? { duration: 0 } : REVEAL}
         >
-          <ContactForm siteKey={PRODUCTION_SITE_KEY} />
+          <ContactForm siteKey={siteKey} action={action} />
         </motion.div>
         <motion.div
           className="min-w-0 lg:basis-133.75 lg:shrink"

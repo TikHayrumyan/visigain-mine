@@ -1,7 +1,6 @@
 import "server-only";
 
-import { PRODUCTION_SITE_KEY } from "@/lib/turnstile";
-import { backendApiOrigin } from "./backend";
+import { backendFetch } from "./backend-fetch";
 import { gradeConsent } from "./legal";
 import type { GradeCopy, GradePage, SelectedPlace } from "./grade-draft";
 import { gradeCopy, gradeFormSchema, placeSelectionSchema, type PlaceSelection } from "./places";
@@ -22,10 +21,6 @@ type GradeQuery = {
   address: string;
 };
 
-function headers(): HeadersInit {
-  return { accept: "application/json" };
-}
-
 function selectedPlace(place: PlaceSelection): SelectedPlace {
   return {
     placeId: place.placeId,
@@ -39,12 +34,10 @@ function selectedPlace(place: PlaceSelection): SelectedPlace {
 
 async function selectPlace(placeId: string, sessionToken: string): Promise<PlaceSelection | null> {
   try {
-    const response = await fetch(`${backendApiOrigin()}/api/v1/places/select`, {
+    const response = await backendFetch("/api/v1/places/select", {
       method: "POST",
-      headers: { ...headers(), "content-type": "application/json" },
-      body: JSON.stringify({ placeId, sessionToken }),
+      body: { placeId, sessionToken },
       signal: AbortSignal.timeout(SELECT_TIMEOUT_MS),
-      cache: "no-store",
     });
 
     if (!response.ok) return null;
@@ -60,10 +53,8 @@ async function selectPlace(placeId: string, sessionToken: string): Promise<Place
 /** A new stamp after the one on the page expired. The typed values stay. */
 export async function freshStamp(): Promise<string | null> {
   try {
-    const response = await fetch(`${backendApiOrigin()}/api/v1/places/form`, {
-      headers: headers(),
+    const response = await backendFetch("/api/v1/places/form", {
       signal: AbortSignal.timeout(FORM_TIMEOUT_MS),
-      cache: "no-store",
     });
 
     if (!response.ok) return null;
@@ -79,10 +70,8 @@ export async function freshStamp(): Promise<string | null> {
 /** The free-grade form, pre-filled when the hero passed a picked business. */
 export async function gradePage(query: GradeQuery): Promise<GradePage> {
   const [formResponse, entries, consent] = await Promise.all([
-    fetch(`${backendApiOrigin()}/api/v1/places/form`, {
-      headers: headers(),
+    backendFetch("/api/v1/places/form", {
       signal: AbortSignal.timeout(FORM_TIMEOUT_MS),
-      next: { revalidate: 60 },
     }).catch(() => null),
     wordingEntries("site"),
     gradeConsent(),
@@ -120,7 +109,7 @@ export async function gradePage(query: GradeQuery): Promise<GradePage> {
       categories: form.data.categories,
       states: form.data.states,
       defaultState: form.data.defaultState,
-      bot: form.data.bot ?? { siteKey: PRODUCTION_SITE_KEY, action: "free_grade" },
+      bot: form.data.bot ?? null,
       addressSearch: form.data.addressSearch.available,
       search: form.data.search,
       place,
