@@ -6,6 +6,7 @@ import { AreaCard } from "./area-card";
 import { FindingsCard } from "./findings-card";
 import { FixesCard } from "./fixes-card";
 import { GradeCard } from "./grade-card";
+import type { SampleReportView } from "@/lib/sample-report";
 import { OwnGrade } from "./own-grade";
 
 const REVEAL = { duration: 0.6, ease: [0, 0, 0.58, 1] as const };
@@ -25,7 +26,7 @@ function Reveal({ delay, children }: { delay: number; children: ReactNode }) {
 }
 
 /** The sample notice and the report cards, in one column on a phone. */
-export function SampleReport() {
+export function SampleReport({ report }: { report: SampleReportView | null }) {
   return (
     <section className="bg-bg pt-8 pb-16 lg:pt-16 lg:pb-35">
       <div className="mx-auto flex w-full max-w-360 flex-col gap-3 px-5 lg:gap-5 lg:px-30">
@@ -38,20 +39,24 @@ export function SampleReport() {
             </p>
           </div>
         </Reveal>
-        <div className="grid gap-3 lg:grid-cols-2 lg:gap-5">
-          <Reveal delay={0.08}>
-            <GradeCard />
-          </Reveal>
-          <Reveal delay={0.16}>
-            <AreaCard />
-          </Reveal>
-        </div>
-        <Reveal delay={0.08}>
-          <FixesCard />
-        </Reveal>
-        <Reveal delay={0.08}>
-          <FindingsCard />
-        </Reveal>
+        {report ? (
+          <>
+            <div className="grid gap-3 lg:grid-cols-2 lg:gap-5">
+              <Reveal delay={0.08}>
+                <GradeCard report={report} />
+              </Reveal>
+              <Reveal delay={0.16}>
+                <AreaCard areas={report.areas} />
+              </Reveal>
+            </div>
+            <Reveal delay={0.08}>
+              <FixesCard fixes={report.fixes} />
+            </Reveal>
+            <Reveal delay={0.08}>
+              <FindingsCard findings={report.findings} />
+            </Reveal>
+          </>
+        ) : null}
         <Reveal delay={0.08}>
           <OwnGrade />
         </Reveal>

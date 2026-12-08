@@ -1,7 +1,7 @@
 "use client";
 
 import { motion, useReducedMotion, type Variants } from "motion/react";
-import { FIXES } from "./content";
+import type { SampleFix } from "@/lib/sample-report";
 
 const rows: Variants = {
   hidden: {},
@@ -13,7 +13,8 @@ const row: Variants = {
   show: { opacity: 1, y: 0, transition: { duration: 0.5, ease: "easeOut" } },
 };
 
-function Tag({ yourself }: { yourself: boolean }) {
+function Tag({ yourself }: { yourself: boolean | null }) {
+  if (yourself === null) return null;
   return (
     <span
       className={`inline-flex h-6.5 items-center rounded-full px-2.5 text-label-s whitespace-nowrap ${
@@ -26,7 +27,7 @@ function Tag({ yourself }: { yourself: boolean }) {
 }
 
 /** The fixes in impact order. On a phone the effort and the tag sit under the fix. */
-export function FixesCard() {
+export function FixesCard({ fixes }: { fixes: readonly SampleFix[] }) {
   const reduceMotion = useReducedMotion();
 
   return (
@@ -48,7 +49,7 @@ export function FixesCard() {
           viewport={{ once: true, amount: 0.3 }}
           variants={reduceMotion ? undefined : rows}
         >
-          {FIXES.map((item, index) => (
+          {fixes.map((item, index) => (
             <motion.div
               key={item.fix}
               variants={reduceMotion ? undefined : row}

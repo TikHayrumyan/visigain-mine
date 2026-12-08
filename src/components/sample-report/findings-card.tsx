@@ -1,7 +1,7 @@
 import Image from "next/image";
-import { FINDINGS, type Evidence } from "./content";
+import type { SampleEvidence, SampleFinding } from "@/lib/sample-report";
 
-function EvidenceList({ rows }: { rows: readonly Evidence[] }) {
+function EvidenceList({ rows }: { rows: readonly SampleEvidence[] }) {
   return (
     <ul className="flex flex-col gap-1 pt-1">
       {rows.map((row) => (
@@ -12,7 +12,7 @@ function EvidenceList({ rows }: { rows: readonly Evidence[] }) {
               Differs
             </span>
           ) : null}
-          <span className="shrink-0 text-label-m text-fg">{row.value}</span>
+          {row.value ? <span className="shrink-0 text-label-m text-fg">{row.value}</span> : null}
         </li>
       ))}
     </ul>
@@ -20,7 +20,7 @@ function EvidenceList({ rows }: { rows: readonly Evidence[] }) {
 }
 
 /** Each finding: the problem and its evidence, then the fix. */
-export function FindingsCard() {
+export function FindingsCard({ findings }: { findings: readonly SampleFinding[] }) {
   return (
     <article className="rounded-card-lg bg-surface p-5 lg:p-7">
       <div className="flex flex-col gap-1">
@@ -28,7 +28,7 @@ export function FindingsCard() {
         <p className="text-body-m text-muted">What we found, and the fix for each.</p>
       </div>
       <ul className="flex flex-col gap-4 pt-5">
-        {FINDINGS.map((finding) => (
+        {findings.map((finding) => (
           <li key={finding.problem} className="flex flex-col items-center gap-3 lg:flex-row lg:items-stretch">
             <div className="flex w-full min-w-0 flex-1 flex-col gap-2 rounded-[20px] border border-line bg-surface p-4 lg:p-5">
               <p className="text-label-s text-muted">Problem</p>
@@ -43,9 +43,11 @@ export function FindingsCard() {
               <p className="text-label-s text-ok">Fix</p>
               <p className="text-label-l text-fg">{finding.fix}</p>
               <p className="text-body-m text-muted">{finding.why}</p>
-              <span className="mt-1 inline-flex h-6.5 w-fit items-center rounded-full bg-surface px-2.5 text-label-s text-muted">
-                {finding.where}
-              </span>
+              {finding.where ? (
+                <span className="mt-1 inline-flex h-6.5 w-fit items-center rounded-full bg-surface px-2.5 text-label-s text-muted">
+                  {finding.where}
+                </span>
+              ) : null}
             </div>
           </li>
         ))}

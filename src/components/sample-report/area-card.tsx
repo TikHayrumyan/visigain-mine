@@ -2,12 +2,12 @@
 
 import { motion, useReducedMotion } from "motion/react";
 import styles from "@/components/home/hero/hero.module.css";
-import { AREAS } from "./content";
+import type { SampleArea } from "@/lib/sample-report";
 
 const EASE = [0, 0, 0.58, 1] as const;
 
 /** Scores out of 100. The bars grow to their values once the card is on screen. */
-export function AreaCard() {
+export function AreaCard({ areas }: { areas: readonly SampleArea[] }) {
   const reduceMotion = useReducedMotion();
 
   return (
@@ -17,7 +17,7 @@ export function AreaCard() {
         <p className="text-body-m text-muted">Your score in each area, out of 100</p>
       </div>
       <ul className="flex flex-col gap-5 pt-6">
-        {AREAS.map(({ name, score, bar }) => (
+        {areas.map(({ name, score, bar }) => (
           <li key={name} className="flex flex-col gap-2">
             <div className="flex justify-between gap-2 text-label-m text-fg">
               <span>{name}</span>
