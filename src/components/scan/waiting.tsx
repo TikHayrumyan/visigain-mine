@@ -55,7 +55,9 @@ function LiveWaiting({ token }: { token: string }) {
     <WaitingLayout
       title={card?.title ?? "Waiting for a free measuring slot…"}
       message={card?.message ?? "Waiting for a free measuring slot…"}
-      progress={40}
+      progress={card?.progress ?? 0}
+      steps={card?.steps ?? []}
+      queue={card?.queue ?? null}
       onRefresh={() => void read()}
     />
   );
@@ -82,6 +84,8 @@ function DemoWaiting() {
       title={`Grading ${website}`}
       message="Waiting for a free measuring slot…"
       progress={progress}
+      steps={[]}
+      queue={null}
       onRefresh={() => setProgress((value) => Math.min(100, value + STEP))}
     />
   );
@@ -91,11 +95,15 @@ function WaitingLayout({
   title,
   message,
   progress,
+  steps,
+  queue,
   onRefresh,
 }: {
   title: string;
   message: string;
   progress: number;
+  steps: ScanCard["steps"];
+  queue: string | null;
   onRefresh: () => void;
 }) {
   return (
@@ -128,6 +136,20 @@ function WaitingLayout({
             />
             {message}
           </p>
+          {queue ? <p className="text-body-m text-fg">{queue}</p> : null}
+          {steps.length > 0 ? (
+            <ol className="flex flex-col gap-3">
+              {steps.map((step) => (
+                <li key={step.label} className="flex items-center gap-3 text-body-m">
+                  <span
+                    className={`size-2 shrink-0 rounded-full ${step.state === "upcoming" ? "bg-line" : "bg-green"}`}
+                    aria-hidden
+                  />
+                  <span className={step.state === "current" ? "text-fg" : "text-muted"}>{step.label}</span>
+                </li>
+              ))}
+            </ol>
+          ) : null}
           <div className={`h-3 overflow-hidden rounded-full ${styles.track}`}>
             <div
               className="h-full rounded-full bg-green transition-[width] duration-700 ease-out"

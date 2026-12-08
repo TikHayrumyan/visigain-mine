@@ -12,6 +12,15 @@ const scanSchema = z
   .object({
     status: z.string(),
     slow: z.boolean().optional(),
+    phase: z.string().nullable().optional(),
+    queue: z
+      .object({
+        position: z.number().nullable().optional(),
+        estimatedStartAt: z.string().nullable().optional(),
+      })
+      .passthrough()
+      .nullable()
+      .optional(),
     startsBy: z.string().nullable().optional(),
     busy: z.object({ gradeWithinHours: z.number().optional() }).passthrough().nullable().optional(),
     lead: z
@@ -152,8 +161,72 @@ function waitingMessage(scan: Scan, entries: Record<string, string>, failureDeta
 export type ScanRead = ScanCard | { httpStatus: number; body: unknown };
 
 /** The waiting card. `ready` means the result page can show the grade. */
+const PHASES = ["collect", "evaluate", "score"] as const;
+
+const PHASE_LABELS = [
+  ["site.scan.your_website", "Your website"],
+  ["site.home.your_google_listing_and_maps", "Your Google listing and maps"],
+  ["site.home_brand.ai_assistants", "AI assistants"],
+] as const;
+
+function pacificTime(iso: string | null | undefined): string {
+  if (!iso) return "";
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  const formatted = new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    timeZone: "America/Los_Angeles",
+  }).format(date);
+  return `${formatted} PT`;
+}
+
+/** Queue place, the three measuring steps, and how far the bar is through them. */
+export function waitingParts(scan: Scan, entries: Record<string, string>): Pick<ScanCard, "progress" | "steps" | "queue"> {
+  const phase = PHASES.indexOf(scan.phase as (typeof PHASES)[number]);
+  const measuring = scan.status === "running" && phase >= 0;
+  const position = scan.queue?.position;
+  const when = pacificTime(scan.queue?.estimatedStartAt || scan.startsBy);
+  const queued = scan.status === "unknown" || scan.status === "running";
+  let queue: string | null = null;
+  if (queued && typeof position === "number" && position > 0) {
+    const template = wording(
+      entries,
+      "common.shared.you_re_number_in_line_your",
+      "You're number [N] in line. Your scan should start by about [time].",
+    );
+    const sentence = when ? template : (template.split(". ")[0] ?? template);
+    queue = fillSlots(sentence.endsWith(".") ? sentence : `${sentence}.`, { N: String(position), time: when });
+  } else if (queued && when && scan.startsBy) {
+    queue = wording(
+      entries,
+      "site.scan.we_have_more_scans_than_we",
+      "We have more scans than we can run today. Yours is in line and should start by [Oct 8, 2026, 9:15 PM PT]. We'll email your grade when it's ready.",
+    ).replace(/\[[^\]]+\]/, when);
+  }
+
+  return {
+    progress: measuring ? Math.round(((phase + 1) / PHASES.length) * 100) : 0,
+    steps: measuring
+      ? PHASE_LABELS.map(([key, fallback], index) => ({
+          label: wording(entries, key, fallback),
+          state: index < phase ? "done" : index === phase ? "current" : "upcoming",
+        }))
+      : [],
+    queue,
+  };
+}
+
 export async function scanCard(token: string): Promise<ScanRead> {
-  const [loaded, entries] = await Promise.all([loadScan(token), wordingEntries("site")]);
+  const [loaded, site, common] = await Promise.all([
+    loadScan(token),
+    wordingEntries("site"),
+    wordingEntries("common"),
+  ]);
+  const entries = { ...site, ...common };
 
   if (loaded.status === "http") return { httpStatus: loaded.httpStatus, body: loaded.body };
 
@@ -181,6 +254,7 @@ export async function scanCard(token: string): Promise<ScanRead> {
     waitMs: scan.startsBy ? 300_000 : 30_000,
     directory: directory.text,
     directoryReady: directory.ready,
+    ...waitingParts(scan, entries),
   };
 }
 

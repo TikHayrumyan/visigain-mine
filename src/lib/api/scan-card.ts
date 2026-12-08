@@ -10,6 +10,16 @@ export const scanCardSchema = z.object({
   waitMs: z.number().int().positive(),
   directory: z.string(),
   directoryReady: z.boolean(),
+  progress: z.number().min(0).max(100).default(0),
+  steps: z
+    .array(
+      z.object({
+        label: z.string(),
+        state: z.enum(["done", "current", "upcoming"]),
+      }),
+    )
+    .default([]),
+  queue: z.string().nullable().default(null),
 });
 
 export type ScanCard = z.infer<typeof scanCardSchema>;
