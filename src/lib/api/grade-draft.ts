@@ -24,6 +24,10 @@ export type GradeDraft = {
   place: SelectedPlace | null;
   name: string;
   website: string;
+  /** Engine's exact category, when it is one of `categories`. */
+  category: string;
+  /** Shown under the category title only when `category` is empty. */
+  suggestions: readonly string[];
   notice: string | null;
 };
 

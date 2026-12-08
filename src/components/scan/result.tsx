@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { scanCardSchema, type LiveGrade } from "@/lib/api/scan-card";
+import { ResultDetails } from "@/components/scan/result-details";
 import { AreaScoresCard } from "@/components/home/hero/area-scores-card";
 import { HeroSurface } from "@/components/home/hero/hero-surface";
 import styles from "@/components/home/hero/hero.module.css";
@@ -67,7 +68,7 @@ export function Result({
               {live?.headline ?? `Free Visibility Grade: ${website}`}
             </h1>
             <p className="text-body-l text-muted">
-              Measured on the free part of our standard only. Not comparable with a full-report grade.
+              {live?.note ?? "Measured on the free part of our standard only. Not comparable with a full-report grade."}
             </p>
           </div>
         </div>
@@ -77,7 +78,7 @@ export function Result({
         <div className="mx-auto flex w-full max-w-300 flex-col gap-3 lg:gap-5">
           {live ? null : <Walkthrough website={website} />}
           <div className="grid w-full gap-3 lg:grid-cols-2 lg:gap-5">
-            <article className="flex w-full max-w-300 flex-col justify-between rounded-card-lg bg-surface p-5 lg:h-105.5 lg:max-w-147.5 lg:p-7">
+            <article className="flex w-full max-w-300 flex-col justify-between rounded-card-lg bg-surface p-5 lg:min-h-105.5 lg:max-w-147.5 lg:p-7">
               <div className="flex flex-col gap-5">
                 <h2 className="font-display text-headline-s text-fg">Visibility Grade</h2>
                 <div className="flex items-center gap-3.5">
@@ -98,6 +99,23 @@ export function Result({
                 ) : (
                   <p className="text-body-m text-muted">Category: Med spa</p>
                 )}
+                {live?.average ? (
+                  <div className="flex flex-wrap items-end gap-2">
+                    <p className="flex items-baseline gap-2">
+                      <span className="text-body-m text-muted">{live.average.label}</span>
+                      <span className="font-display text-headline-s text-fg">{live.average.value}</span>
+                    </p>
+                    {live.average.mark ? (
+                      <span
+                        className={`inline-flex h-6.5 items-center rounded-full px-2.5 text-label-s ${
+                          live.average.above ? "bg-chip-ok text-ok" : "bg-chip-warn text-chip-warn-text"
+                        }`}
+                      >
+                        {live.average.mark}
+                      </span>
+                    ) : null}
+                  </div>
+                ) : null}
                 <div className="rounded-xl bg-surface-subtle px-3.5 py-3">
                   {live ? (
                     <DirectoryLine initial={live.directory} ready={live.directoryReady} token={token} />
@@ -162,7 +180,11 @@ export function Result({
             </article>
           </div>
 
-          <ReportOffer label={live ? (reportLabel ?? "Get the Full Report") : "Get the Full Report ($199)"} />
+          {live ? <ResultDetails grade={live} /> : null}
+          <ReportOffer
+            label={live ? (reportLabel ?? "Get the Full Report") : "Get the Full Report ($199)"}
+            locked={live?.lockedFixes ?? null}
+          />
         </div>
       </section>
     </>
@@ -255,7 +277,7 @@ function Walkthrough({ website }: { website: string }) {
 }
 
 /** The closing offer: the same dotted field and product window as the home CTA, with the sample area card over it. */
-function ReportOffer({ label }: { label: string }) {
+function ReportOffer({ label, locked = null }: { label: string; locked?: string | null }) {
   return (
     <HeroSurface
       markHero={false}
@@ -270,6 +292,7 @@ function ReportOffer({ label }: { label: string }) {
         <h2 id="result-upsell" className="font-display text-headline-m text-fg lg:w-190 lg:text-headline-l">
           Every finding, with the exact fix
         </h2>
+        {locked ? <p className="mt-4 max-w-160 text-body-l text-muted">{locked}</p> : null}
         <Link href="/checkout/report" className={`${PRIMARY_BUTTON} mt-6 h-12 px-6 lg:mt-11`}>
           {label}
         </Link>

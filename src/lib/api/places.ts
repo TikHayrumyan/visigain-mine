@@ -86,10 +86,31 @@ export const placeSelectionSchema = z
     website: z.string().nullish(),
     domain: z.string().nullish(),
     selection: z.string().min(1),
+    categorySuggestions: z.unknown().optional(),
   })
   .passthrough();
 
 export type PlaceSelection = z.infer<typeof placeSelectionSchema>;
+
+const categorySuggestionsSchema = z
+  .object({
+    exact: z.string().nullable().optional(),
+    suggested: z.array(z.string()).optional(),
+  })
+  .nullable();
+
+/** The category to put in the field, or up to three suggestions when the engine has no exact match. */
+export function categoryPrefill(
+  value: unknown,
+  categories: readonly string[],
+): { exact: string; suggested: readonly string[] } {
+  const parsed = categorySuggestionsSchema.safeParse(value);
+  const allowed = new Set(categories);
+  const exact = parsed.success && parsed.data?.exact && allowed.has(parsed.data.exact) ? parsed.data.exact : "";
+  if (exact) return { exact, suggested: [] };
+  const suggested = parsed.success ? (parsed.data?.suggested ?? []).filter((item) => allowed.has(item)).slice(0, 3) : [];
+  return { exact: "", suggested };
+}
 
 export const addressSelectionSchema = z
   .object({

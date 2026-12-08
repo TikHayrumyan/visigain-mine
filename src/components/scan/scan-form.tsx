@@ -171,6 +171,8 @@ export function ScanForm({ draft }: { draft: GradeDraft }) {
         categories={draft.categories}
         label={draft.copy.fieldCategory}
         hint={draft.copy.categoryTitle}
+        initial={draft.category}
+        suggestions={draft.suggestions}
         error={shown("category")}
         onChange={() => setClientErrors((current) => ({ ...current, category: undefined }))}
       />
@@ -385,29 +387,54 @@ function CategoryField({
   categories,
   label,
   hint,
+  initial,
+  suggestions,
   error,
   onChange,
 }: {
   categories: readonly string[];
   label: string;
   hint: string;
+  initial: string;
+  suggestions: readonly string[];
   error?: string;
   onChange: () => void;
 }) {
   const listId = useId();
-  const [value, setValue] = useState("");
+  const [value, setValue] = useState(initial);
   const [open, setOpen] = useState(false);
   const exact = categories.includes(value);
   const query = value.trim().toLowerCase();
+  const offered = !query && suggestions.length > 0 ? suggestions : null;
   const matches = query
     ? categories.filter((category) => category.toLowerCase().includes(query)).slice(0, 8)
-    : categories.slice(0, 8);
+    : (offered ?? categories.slice(0, 8));
 
   return (
     <div className="relative flex flex-col gap-1.5">
       <label htmlFor="scan-category" className="text-label-m text-fg">
         {label}
       </label>
+      {offered ? (
+        <div className="flex flex-col gap-2">
+          <p className="text-body-s text-muted">{hint}</p>
+          <div className="flex flex-wrap gap-2">
+            {offered.map((category) => (
+              <button
+                key={category}
+                type="button"
+                onClick={() => {
+                  setValue(category);
+                  onChange();
+                }}
+                className="inline-flex h-6.5 cursor-pointer items-center rounded-full border border-line px-2.5 text-label-s text-fg"
+              >
+                {category}
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : null}
       <input
         id="scan-category"
         name="category"
@@ -428,7 +455,7 @@ function CategoryField({
         }}
         className={inputClass(Boolean(error))}
       />
-      {open && !exact && matches.length > 0 ? (
+      {open && !exact && !offered && matches.length > 0 ? (
         <ul
           id={listId}
           role="listbox"

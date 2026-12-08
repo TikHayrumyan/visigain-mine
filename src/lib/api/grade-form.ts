@@ -3,7 +3,7 @@ import "server-only";
 import { backendFetch } from "./backend-fetch";
 import { gradeConsent } from "./legal";
 import type { GradeCopy, GradePage, SelectedPlace } from "./grade-draft";
-import { gradeCopy, gradeFormSchema, placeSelectionSchema, type PlaceSelection } from "./places";
+import { categoryPrefill, gradeCopy, gradeFormSchema, placeSelectionSchema, type PlaceSelection } from "./places";
 import { wording, wordingEntries } from "./wording";
 
 const FORM_TIMEOUT_MS = 2_500;
@@ -100,6 +100,7 @@ export async function gradePage(query: GradeQuery): Promise<GradePage> {
       ? await selectPlace(query.placeId, query.session)
       : null;
   const place = held ?? (selected ? selectedPlace(selected) : null);
+  const choice = selected ? categoryPrefill(selected.categorySuggestions, form.data.categories) : { exact: "", suggested: [] };
   const words = form.data.words;
 
   return {
@@ -115,6 +116,8 @@ export async function gradePage(query: GradeQuery): Promise<GradePage> {
       place,
       name: place?.name || query.name,
       website: place?.website || query.website,
+      category: choice.exact,
+      suggestions: choice.suggested,
       notice: query.placeId && !place ? wording(entries, "site.place_search.not_found", gradeCopy.notFound) : null,
       copy: {
         detailsTitle: wording(entries, words.details_title ?? "", gradeCopy.detailsTitle),
