@@ -57,15 +57,28 @@ const scan = {
 
 describe("category prefill", () => {
   it("uses the exact match and hides suggestions", () => {
-    expect(categoryPrefill({ exact: "restaurant", suggested: ["Cafe"] }, TYPES)).toEqual({
-      exact: "Restaurant",
-      suggested: [],
-    });
+    expect(
+      categoryPrefill(
+        [
+          { profile: "dentist", name: "dentist", match: "exact" },
+          { name: "cafe", match: "suggested" },
+        ],
+        ["Dentist", "Cafe"],
+      ),
+    ).toEqual({ exact: "Dentist", suggested: [] });
   });
 
   it("shows up to three suggestions when there is no exact match", () => {
     expect(
-      categoryPrefill({ exact: null, suggested: ["Cafe", "Med spa", "Restaurant", "Bakery"] }, TYPES),
+      categoryPrefill(
+        [
+          { name: "Cafe", match: "suggested" },
+          { name: "Med spa", match: "suggested" },
+          { name: "Restaurant", match: "suggested" },
+          { name: "Bakery", match: "suggested" },
+        ],
+        TYPES,
+      ),
     ).toEqual({ exact: "", suggested: ["Cafe", "Med spa", "Restaurant"] });
   });
 });

@@ -92,12 +92,12 @@ export const placeSelectionSchema = z
 
 export type PlaceSelection = z.infer<typeof placeSelectionSchema>;
 
-const categorySuggestionsSchema = z
+const categorySuggestionSchema = z
   .object({
-    exact: z.string().nullable().optional(),
-    suggested: z.array(z.string()).optional(),
+    name: z.string(),
+    match: z.string(),
   })
-  .nullable();
+  .passthrough();
 
 /** The website box shows the domain. It stays empty when Google has no website. */
 export function selectedWebsite(place: { website?: string | null; domain?: string | null }): string {
@@ -110,20 +110,27 @@ export function categoryPrefill(
   value: unknown,
   categories: readonly string[],
 ): { exact: string; suggested: readonly string[] } {
-  const parsed = categorySuggestionsSchema.safeParse(value);
+  const rows = Array.isArray(value)
+    ? value.flatMap((item) => {
+        const parsed = categorySuggestionSchema.safeParse(item);
+        return parsed.success ? [parsed.data] : [];
+      })
+    : [];
   const listed = (name: string): string => {
     const wanted = name.trim().toLowerCase();
     return categories.find((item) => item.toLowerCase() === wanted) ?? "";
   };
-  const exact = parsed.success && parsed.data?.exact ? listed(parsed.data.exact) : "";
-  if (exact) return { exact, suggested: [] };
+  const exactRows = rows.filter((row) => row.match.trim().toLowerCase() === "exact");
+  if (exactRows.length > 0) {
+    const exact = exactRows.map((row) => listed(row.name)).find(Boolean) ?? "";
+    return { exact, suggested: [] };
+  }
   const suggested: string[] = [];
-  if (parsed.success) {
-    for (const item of parsed.data?.suggested ?? []) {
-      const name = listed(item);
-      if (name && !suggested.includes(name)) suggested.push(name);
-      if (suggested.length === 3) break;
-    }
+  for (const row of rows) {
+    if (row.match.trim().toLowerCase() !== "suggested") continue;
+    const name = listed(row.name);
+    if (name && !suggested.includes(name)) suggested.push(name);
+    if (suggested.length === 3) break;
   }
   return { exact: "", suggested };
 }
