@@ -1,79 +1,16 @@
-import { backendFetch } from "@/lib/api/backend-fetch";
-import { categorySearchQuerySchema, categorySearchResponseSchema } from "@/lib/api/categories";
+import { backendFetch, backendResponse } from "@/lib/api/backend-fetch";
 
 const SEARCH_TIMEOUT_MS = 8_000;
-
-const EMPTY = { query: "", total: 0, types: [], googleCategories: [] };
-
-function sameSite(request: Request): boolean {
-  const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host");
-
-  if (!host) return false;
-
-  const origin = request.headers.get("origin");
-
-  if (origin) {
-    try {
-      return new URL(origin).host === host;
-    } catch {
-      return false;
-    }
-  }
-
-  // A same-origin GET often carries no Origin. Sec-Fetch-Site still says where it came from.
-  const site = request.headers.get("sec-fetch-site");
-
-  return site === "same-origin" || site === "same-site";
-}
 
 /**
  * Business-type suggestions. A Server Action would queue each keystroke behind the previous one,
  * so the field calls this route on the site's own host.
  */
 export async function GET(request: Request): Promise<Response> {
-  if (!sameSite(request)) {
-    return Response.json(EMPTY, { status: 403 });
-  }
-
-  const url = new URL(request.url);
-  const parsed = categorySearchQuerySchema.safeParse({
-    q: url.searchParams.get("q") ?? "",
-    limit: url.searchParams.get("limit") ?? "",
-    locale: url.searchParams.get("locale") ?? "",
+  const query = new URL(request.url).search;
+  const upstream = await backendFetch(`/api/v1/categories/search${query}`, {
+    signal: AbortSignal.timeout(SEARCH_TIMEOUT_MS),
   });
 
-  if (!parsed.success) {
-    return Response.json(EMPTY, { status: 400 });
-  }
-
-  const params = new URLSearchParams({
-    q: parsed.data.q,
-    limit: String(parsed.data.limit),
-    locale: parsed.data.locale,
-  });
-
-  try {
-    const upstream = await backendFetch(`/api/v1/categories/search?${params}`, {
-      signal: AbortSignal.timeout(SEARCH_TIMEOUT_MS),
-    });
-
-    if (!upstream.ok) {
-      return Response.json(EMPTY, { status: upstream.status });
-    }
-
-    const body = categorySearchResponseSchema.safeParse(await upstream.json());
-
-    if (!body.success) {
-      return Response.json(EMPTY, { status: 502 });
-    }
-
-    return Response.json({
-      query: body.data.query,
-      total: body.data.total,
-      types: body.data.types,
-      googleCategories: body.data.googleCategories,
-    });
-  } catch {
-    return Response.json(EMPTY, { status: 503 });
-  }
+  return backendResponse(upstream);
 }

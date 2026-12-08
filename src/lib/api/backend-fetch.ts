@@ -46,3 +46,13 @@ export async function backendFetch(
     signal: init.signal,
   });
 }
+
+/** The API status and body, with nothing of ours added. */
+export function backendResponse(upstream: Response): Response {
+  const headers = new Headers();
+  const type = upstream.headers.get("content-type");
+
+  if (type) headers.set("content-type", type);
+
+  return new Response(upstream.body, { status: upstream.status, headers });
+}

@@ -28,7 +28,7 @@ const scanSchema = z
         measuredAt: z.string().optional(),
         business: z
           .object({
-            name: z.string().optional(),
+            name: z.string().nullable().optional(),
             domain: z.string().nullable().optional(),
           })
           .optional(),
@@ -65,58 +65,20 @@ const scanSchema = z
   })
   .passthrough();
 
-const apiErrorSchema = z
-  .object({
-    error: z
-      .object({
-        code: z.string().optional(),
-        message_key: z.string().optional(),
-      })
-      .optional(),
-  })
-  .passthrough();
-
 type Scan = z.infer<typeof scanSchema>;
-type ScanFailure = { status: "error"; httpStatus: number; code: string; messageKey: string; detail: string };
-type Loaded = { status: "ok"; scan: Scan } | { status: "missing" } | ScanFailure;
-
-function failure(httpStatus: number, code: string, messageKey = "", detail = ""): ScanFailure {
-  return { status: "error", httpStatus, code, messageKey, detail };
-}
+type Loaded = { status: "ok"; scan: Scan } | { status: "http"; httpStatus: number; body: unknown };
 
 async function loadScan(token: string): Promise<Loaded> {
-  try {
-    const response = await backendFetch(`/api/v1/scans/${encodeURIComponent(token)}`, {
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-    });
+  const response = await backendFetch(`/api/v1/scans/${encodeURIComponent(token)}`, {
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  });
+  const body: unknown = await response.json().catch(() => null);
 
-    if (response.status === 404) return { status: "missing" };
+  if (!response.ok) return { status: "http", httpStatus: response.status, body };
 
-    if (!response.ok) {
-      const body = apiErrorSchema.safeParse(await response.json().catch(() => null));
-      const error = body.success ? body.data.error : undefined;
+  const parsed = scanSchema.safeParse(body);
 
-      return failure(response.status, error?.code ?? "", error?.message_key ?? "");
-    }
-
-    const parsed = scanSchema.safeParse(await response.json());
-
-    if (!parsed.success) {
-      const detail = parsed.error.issues
-        .slice(0, 8)
-        .map((issue) => issue.path.join("."))
-        .filter((path) => path.length > 0)
-        .join(", ");
-
-      return failure(502, "invalid_response", "", detail);
-    }
-
-    return { status: "ok", scan: parsed.data };
-  } catch (error) {
-    const missingKey = error instanceof Error && error.message === "FRONTEND_FORWARD_KEY is not set";
-
-    return failure(503, missingKey ? "not_signed" : "unavailable");
-  }
+  return parsed.success ? { status: "ok", scan: parsed.data } : { status: "http", httpStatus: response.status, body };
 }
 
 const STOPPED = new Set(["ready", "held", "delayed", "failed", "unknown"]);
@@ -140,21 +102,6 @@ function directoryLine(scan: Scan, entries: Record<string, string>): { text: str
   const text = fillTemplate(wording(entries, template.key, ""), params);
 
   return { text: text || checking, ready: block.ready };
-}
-
-function stoppedCard(entries: Record<string, string>): ScanCard {
-  const message = wording(entries, "site.scan.we_couldn_t_grade_it", "We couldn't grade it.");
-
-  return {
-    name: "",
-    title: message,
-    message,
-    ready: false,
-    polling: false,
-    waitMs: 30_000,
-    directory: "",
-    directoryReady: false,
-  };
 }
 
 function waitingMessage(scan: Scan, entries: Record<string, string>, failureDetail: string): string {
@@ -197,24 +144,13 @@ function waitingMessage(scan: Scan, entries: Record<string, string>, failureDeta
   return waiting;
 }
 
-export type ScanPoll =
-  | { status: "card"; card: ScanCard }
-  | { status: "error"; httpStatus: number; code: string; messageKey: string; detail: string };
+export type ScanRead = ScanCard | { httpStatus: number; body: unknown };
 
 /** The waiting card. `ready` means the result page can show the grade. */
-export async function scanCard(token: string): Promise<ScanPoll> {
+export async function scanCard(token: string): Promise<ScanRead> {
   const [loaded, entries] = await Promise.all([loadScan(token), wordingEntries("site")]);
 
-  if (loaded.status === "error") {
-    return {
-      status: "error",
-      httpStatus: loaded.httpStatus,
-      code: loaded.code,
-      messageKey: loaded.messageKey,
-      detail: loaded.detail,
-    };
-  }
-  if (loaded.status === "missing") return { status: "card", card: stoppedCard(entries) };
+  if (loaded.status === "http") return { httpStatus: loaded.httpStatus, body: loaded.body };
 
   const scan = loaded.scan;
   const name = leadName(scan);
@@ -228,21 +164,18 @@ export async function scanCard(token: string): Promise<ScanPoll> {
     : "";
 
   return {
-    status: "card",
-    card: {
-      name,
-      title: name
-        ? fillTemplate(wording(entries, "site.scan.grading", "Grading {domain}"), { domain: name })
-        : wording(entries, "site.scan.waiting_for_a_free_measuring_slot", "Waiting for a free measuring slot…"),
-      message: readable
-        ? wording(entries, "site.scan.waiting_for_a_free_measuring_slot", "Waiting for a free measuring slot…")
-        : waitingMessage(scan, entries, failureDetail),
-      ready: readable,
-      polling: !STOPPED.has(scan.status),
-      waitMs: scan.startsBy ? 300_000 : 30_000,
-      directory: directory.text,
-      directoryReady: directory.ready,
-    },
+    name,
+    title: name
+      ? fillTemplate(wording(entries, "site.scan.grading", "Grading {domain}"), { domain: name })
+      : wording(entries, "site.scan.waiting_for_a_free_measuring_slot", "Waiting for a free measuring slot…"),
+    message: readable
+      ? wording(entries, "site.scan.waiting_for_a_free_measuring_slot", "Waiting for a free measuring slot…")
+      : waitingMessage(scan, entries, failureDetail),
+    ready: readable,
+    polling: !STOPPED.has(scan.status),
+    waitMs: scan.startsBy ? 300_000 : 30_000,
+    directory: directory.text,
+    directoryReady: directory.ready,
   };
 }
 

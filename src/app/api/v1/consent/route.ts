@@ -3,19 +3,6 @@ import { consentBodySchema, noticeCookie } from "@/lib/consent";
 
 const TIMEOUT_MS = 8_000;
 
-function sameSite(request: Request): boolean {
-  const origin = request.headers.get("origin");
-  const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host");
-
-  if (!origin || !host) return false;
-
-  try {
-    return new URL(origin).host === host;
-  } catch {
-    return false;
-  }
-}
-
 function visitorBid(request: Request): string | undefined {
   const header = request.headers.get("cookie");
   if (!header) return undefined;
@@ -42,49 +29,36 @@ function forwardCookie(cookie: string, secure: boolean): string {
  * The browser id cookie comes back from the API; the choice itself stays on our host.
  */
 export async function POST(request: Request): Promise<Response> {
-  if (!sameSite(request)) {
-    return new Response(null, { status: 403 });
-  }
-
-  let body: unknown;
-
-  try {
-    body = await request.json();
-  } catch {
-    return new Response(null, { status: 400 });
-  }
-
+  const body = await request.json().catch(() => null);
   const parsed = consentBodySchema.safeParse(body);
+  const event = parsed.success
+    ? parsed.data.event
+    : body && typeof body === "object" && "event" in body && typeof body.event === "string"
+      ? body.event
+      : "";
+  const upstream = await backendFetch(`/api/v1/consent?event=${encodeURIComponent(event)}`, {
+    method: "POST",
+    cookie: visitorBid(request),
+    secGpc: request.headers.get("sec-gpc") === "1",
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  });
+  const headers = new Headers();
+  const type = upstream.headers.get("content-type");
+  const secure = secureRequest(request);
 
-  if (!parsed.success) {
-    return new Response(null, { status: 400 });
+  if (type) headers.set("content-type", type);
+
+  for (const cookie of upstream.headers.getSetCookie()) {
+    headers.append("set-cookie", forwardCookie(cookie, secure));
   }
 
-  try {
-    const upstream = await backendFetch(`/api/v1/consent?event=${parsed.data.event}`, {
-      method: "POST",
-      cookie: visitorBid(request),
-      secGpc: request.headers.get("sec-gpc") === "1",
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-    });
-
-    if (!upstream.ok) {
-      return new Response(null, { status: upstream.status });
-    }
-
-    const headers = new Headers();
-    const secure = secureRequest(request);
-
-    for (const cookie of upstream.headers.getSetCookie()) {
-      headers.append("set-cookie", forwardCookie(cookie, secure));
-    }
-
-    if (parsed.data.event !== "shown") {
-      headers.append("set-cookie", noticeCookie(parsed.data.version, parsed.data.event, secure));
-    }
-
-    return new Response(null, { status: 204, headers });
-  } catch {
-    return new Response(null, { status: 503 });
+  if (upstream.ok && parsed.success && parsed.data.event !== "shown") {
+    headers.append("set-cookie", noticeCookie(parsed.data.version, parsed.data.event, secure));
   }
+
+  if (!upstream.ok) {
+    return new Response(upstream.body, { status: upstream.status, headers });
+  }
+
+  return new Response(null, { status: upstream.status, headers });
 }

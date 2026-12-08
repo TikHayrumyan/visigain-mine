@@ -1,0 +1,20 @@
+---
+description: Do only what the user asked in the current request
+alwaysApply: true
+---
+
+# No unrequested work
+
+After each user request, do only that request.
+
+- Do not add a status, error code, message, field, page text, or fallback the user did not ask for and the backend docs do not define.
+- Do not widen the task with a diagnostic, a refactor, or a second fix.
+- If the docs and the request do not say what to do, ask. Do not decide.
+
+```ts
+// ❌ The API returned 200. Inventing a status the docs never name.
+return Response.json({ error: { code: "invalid_response" } }, { status: 502 });
+
+// ✅ Read the documented body. A null name is already in the API notes.
+name: z.string().nullable().optional()
+```
