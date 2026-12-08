@@ -41,7 +41,10 @@ const FIELD_BY_CODE: Record<string, FieldName> = {
   invalid_message: "message",
 };
 
-type PostResult = { kind: "sent" } | { kind: "field"; field: FieldName } | { kind: "failed"; message: string | null };
+type PostResult =
+  | { kind: "sent" }
+  | { kind: "field"; field: FieldName; sentence?: string }
+  | { kind: "failed"; message: string | null };
 
 function read(formData: FormData) {
   return {
@@ -92,6 +95,7 @@ async function postContact(input: {
 
   if (response.status === 422) {
     const field = FIELD_BY_CODE[code];
+    if (field === "message") return { kind: "field", field, sentence: await failedSentence(key) };
     if (field) return { kind: "field", field };
   }
 
@@ -178,7 +182,7 @@ export async function sendContactMessage(previous: ContactFormState, formData: F
       parsed.data,
       parsed.data.topic,
       "invalid",
-      { [result.field]: FIELD_ERROR[result.field] },
+      { [result.field]: result.sentence ?? FIELD_ERROR[result.field] },
       null,
     );
   }
