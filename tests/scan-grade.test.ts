@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { categoryPrefill, selectionSearch, selectedWebsite } from "@/lib/api/places";
+import { categoryPrefill } from "@/lib/api/places";
 import { gradeView, type Scan } from "@/lib/api/scan-status";
 
 const TYPES = ["Restaurant", "Med spa", "Cafe"];
@@ -55,45 +55,9 @@ const scan = {
   competitor: null,
 } as Scan;
 
-describe("place select", () => {
-  it("keeps the domain and the exact category, and does not call select again", () => {
-    const params = selectionSearch({
-      placeId: "ChIJ",
-      name: "Shwrma Co",
-      address: "1 Main St",
-      website: "https://www.shwrma.com/",
-      domain: "www.shwrma.com",
-      selection: "signed",
-      categorySuggestions: { exact: "Restaurant", suggested: ["Cafe"] },
-    });
-
-    expect(params.get("selection")).toBe("signed");
-    expect(params.get("session")).toBeNull();
-    expect(params.get("website")).toBe("www.shwrma.com");
-    expect(params.get("category")).toBe("Restaurant");
-    expect(params.getAll("suggested")).toEqual([]);
-  });
-
-  it("leaves the website empty when Google has none, and passes suggestions", () => {
-    expect(selectedWebsite({ website: null, domain: "www.shwrma.com" })).toBe("");
-    const params = selectionSearch({
-      placeId: "ChIJ",
-      name: "Shwrma Co",
-      address: "1 Main St",
-      website: null,
-      selection: "signed",
-      categorySuggestions: { exact: null, suggested: ["Restaurant", "Cafe"] },
-    });
-
-    expect(params.get("website")).toBe("");
-    expect(params.get("category")).toBeNull();
-    expect(params.getAll("suggested")).toEqual(["Restaurant", "Cafe"]);
-  });
-});
-
 describe("category prefill", () => {
   it("uses the exact match and hides suggestions", () => {
-    expect(categoryPrefill({ exact: "Restaurant", suggested: ["Cafe"] }, TYPES)).toEqual({
+    expect(categoryPrefill({ exact: "restaurant", suggested: ["Cafe"] }, TYPES)).toEqual({
       exact: "Restaurant",
       suggested: [],
     });

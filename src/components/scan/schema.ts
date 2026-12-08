@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { gradeCopy } from "@/lib/api/places";
+import { readBotToken } from "@/lib/turnstile";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const DOMAIN = /^(?:https?:\/\/)?(?:www\.)?(?:[a-z0-9-]+\.)+[a-z]{2,}(?:\/.*)?$/i;
@@ -71,6 +72,43 @@ const postedGradeSchema = z.object({
 export function parseGrade(values: GradeValues): GradeValues | null {
   const parsed = postedGradeSchema.safeParse(values);
   return parsed.success ? parsed.data : null;
+}
+
+export type FieldOverrides = Partial<Record<GradeField, string | null>>;
+
+/** The same fields the browser posts. Client checks and the server action both use this. */
+export function gradeValues(formData: FormData): GradeValues {
+  return {
+    mode: formData.get("mode") === "place" ? "place" : "fallback",
+    name: String(formData.get("name") ?? ""),
+    address: String(formData.get("address") ?? ""),
+    city: String(formData.get("city") ?? ""),
+    state: String(formData.get("state") ?? ""),
+    category: String(formData.get("category") ?? ""),
+    website: String(formData.get("website") ?? ""),
+    email: String(formData.get("email") ?? ""),
+    consent: formData.get("consent") === "on",
+    marketing: formData.get("marketing") === "on",
+    placeId: String(formData.get("placeId") ?? ""),
+    selection: String(formData.get("selection") ?? ""),
+    started: String(formData.get("started") ?? ""),
+    botToken: readBotToken(formData),
+    message: String(formData.get("message") ?? ""),
+  };
+}
+
+/**
+ * A cleared field is `null`, so a stale server sentence stays hidden.
+ * Overrides belong to one answer. The next answer shows its own errors.
+ */
+export function visibleError(
+  field: GradeField,
+  overrides: { answer: GradeState; fields: FieldOverrides } | null,
+  state: GradeState,
+): string | undefined {
+  const fields = overrides?.answer === state ? overrides.fields : undefined;
+  if (fields && Object.hasOwn(fields, field)) return fields[field] ?? undefined;
+  return state.errors[field];
 }
 
 /** Client checks before the request. The server repeats them and adds its own. */

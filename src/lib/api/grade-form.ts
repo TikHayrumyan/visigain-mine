@@ -3,23 +3,49 @@ import "server-only";
 import { backendFetch } from "./backend-fetch";
 import { gradeConsent } from "./legal";
 import type { GradePage, SelectedPlace } from "./grade-draft";
-import { categoryPrefill, gradeCopy, gradeFormSchema } from "./places";
+import { categoryPrefill, gradeCopy, gradeFormSchema, placeSelectionSchema, selectedWebsite, type PlaceSelection } from "./places";
 import { wording, wordingEntries } from "./wording";
 
 const FORM_TIMEOUT_MS = 2_500;
+const SELECT_TIMEOUT_MS = 8_000;
 
 export type { GradeDraft, GradePage } from "./grade-draft";
 
-/** What the pick already returned. This page does not call select. */
 type GradeQuery = {
   placeId: string;
-  selection: string;
+  session: string;
   name: string;
   website: string;
-  address: string;
-  category: string;
-  suggested: readonly string[];
 };
+
+function selectedPlace(place: PlaceSelection): SelectedPlace {
+  return {
+    placeId: place.placeId,
+    selection: place.selection,
+    name: place.name,
+    address: place.address,
+    website: selectedWebsite(place),
+    websiteOptional: !place.website,
+  };
+}
+
+async function selectPlace(placeId: string, sessionToken: string): Promise<PlaceSelection | null> {
+  try {
+    const response = await backendFetch("/api/v1/places/select", {
+      method: "POST",
+      body: { placeId, sessionToken },
+      signal: AbortSignal.timeout(SELECT_TIMEOUT_MS),
+    });
+
+    if (!response.ok) return null;
+
+    const parsed = placeSelectionSchema.safeParse(await response.json());
+
+    return parsed.success ? parsed.data : null;
+  } catch {
+    return null;
+  }
+}
 
 /** A new stamp after the one on the page expired. The typed values stay. */
 export async function freshStamp(): Promise<string | null> {
@@ -54,21 +80,9 @@ export async function gradePage(query: GradeQuery): Promise<GradePage> {
 
   if (!form.success) return { draft: null, unavailable };
 
-  const place: SelectedPlace | null =
-    query.placeId && query.selection
-      ? {
-          placeId: query.placeId,
-          selection: query.selection,
-          name: query.name,
-          address: query.address,
-          website: query.website,
-          websiteOptional: query.website.length === 0,
-        }
-      : null;
-  const choice = categoryPrefill(
-    { exact: query.category || null, suggested: query.suggested },
-    form.data.categories,
-  );
+  const selected = query.placeId && query.session ? await selectPlace(query.placeId, query.session) : null;
+  const place = selected ? selectedPlace(selected) : null;
+  const choice = categoryPrefill(selected?.categorySuggestions, form.data.categories);
   const words = form.data.words;
 
   return {

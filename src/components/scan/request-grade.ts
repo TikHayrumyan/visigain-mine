@@ -5,8 +5,7 @@ import { z } from "zod";
 import { backendFetch } from "@/lib/api/backend-fetch";
 import { freshStamp } from "@/lib/api/grade-form";
 import { wordingSentence } from "@/lib/api/wording";
-import { readBotToken } from "@/lib/turnstile";
-import { GRADE_ERROR, parseGrade, type GradeField, type GradeState, type GradeValues } from "./schema";
+import { GRADE_ERROR, gradeValues, parseGrade, type GradeField, type GradeState, type GradeValues } from "./schema";
 
 const SEND_LIMIT_MS = 8_000;
 
@@ -37,26 +36,6 @@ const FIELD_BY_CODE: Record<string, GradeField> = {
   scans_paused: "form",
   bot_unavailable: "form",
 };
-
-function readValues(formData: FormData): GradeValues {
-  return {
-    mode: formData.get("mode") === "place" ? "place" : "fallback",
-    name: String(formData.get("name") ?? ""),
-    address: String(formData.get("address") ?? ""),
-    city: String(formData.get("city") ?? ""),
-    state: String(formData.get("state") ?? ""),
-    category: String(formData.get("category") ?? ""),
-    website: String(formData.get("website") ?? ""),
-    email: String(formData.get("email") ?? ""),
-    consent: formData.get("consent") === "on",
-    marketing: formData.get("marketing") === "on",
-    placeId: String(formData.get("placeId") ?? ""),
-    selection: String(formData.get("selection") ?? ""),
-    started: String(formData.get("started") ?? ""),
-    botToken: readBotToken(formData),
-    message: String(formData.get("message") ?? ""),
-  };
-}
 
 function gradeBody(values: GradeValues): Record<string, unknown> {
   const shared = {
@@ -98,7 +77,7 @@ function gradeBody(values: GradeValues): Record<string, unknown> {
 
 /** Starts a free grade. A filled honeypot is refused without calling the grader. */
 export async function requestGrade(_previous: GradeState, formData: FormData): Promise<GradeState> {
-  const values = readValues(formData);
+  const values = gradeValues(formData);
 
   if (values.message.trim()) {
     return { status: "invalid", errors: { form: GRADE_ERROR.form }, stamp: null, needsLocation: false };

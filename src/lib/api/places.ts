@@ -105,38 +105,26 @@ export function selectedWebsite(place: { website?: string | null; domain?: strin
   return place.domain || place.website;
 }
 
-/** The scan page reads this. `selection` is the signed pick, so the page does not call select again. */
-export function selectionSearch(place: PlaceSelection): URLSearchParams {
-  const params = new URLSearchParams({
-    place: place.placeId,
-    selection: place.selection,
-    name: place.name,
-    address: place.address,
-    website: selectedWebsite(place),
-  });
-  const parsed = categorySuggestionsSchema.safeParse(place.categorySuggestions);
-  const exact = parsed.success ? parsed.data?.exact?.trim() ?? "" : "";
-  if (exact) {
-    params.set("category", exact);
-    return params;
-  }
-  for (const item of (parsed.success ? (parsed.data?.suggested ?? []) : []).slice(0, 3)) {
-    const name = item.trim();
-    if (name) params.append("suggested", name);
-  }
-  return params;
-}
-
 /** The category to put in the field, or up to three suggestions when the engine has no exact match. */
 export function categoryPrefill(
   value: unknown,
   categories: readonly string[],
 ): { exact: string; suggested: readonly string[] } {
   const parsed = categorySuggestionsSchema.safeParse(value);
-  const allowed = new Set(categories);
-  const exact = parsed.success && parsed.data?.exact && allowed.has(parsed.data.exact) ? parsed.data.exact : "";
+  const listed = (name: string): string => {
+    const wanted = name.trim().toLowerCase();
+    return categories.find((item) => item.toLowerCase() === wanted) ?? "";
+  };
+  const exact = parsed.success && parsed.data?.exact ? listed(parsed.data.exact) : "";
   if (exact) return { exact, suggested: [] };
-  const suggested = parsed.success ? (parsed.data?.suggested ?? []).filter((item) => allowed.has(item)).slice(0, 3) : [];
+  const suggested: string[] = [];
+  if (parsed.success) {
+    for (const item of parsed.data?.suggested ?? []) {
+      const name = listed(item);
+      if (name && !suggested.includes(name)) suggested.push(name);
+      if (suggested.length === 3) break;
+    }
+  }
   return { exact: "", suggested };
 }
 

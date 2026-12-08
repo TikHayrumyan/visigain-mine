@@ -1,15 +1,22 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
-import { useActionState, useId, useRef, useState, type FormEvent } from "react";
+import { useActionState, useId, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { useFormStatus } from "react-dom";
 import { TurnstileField, useTurnstileGate, type TurnstileHandle } from "@/components/security/turnstile";
 import { PRIMARY_BUTTON } from "@/components/ui/button-styles";
 import { LEGAL_LINKS } from "@/config/navigation";
 import type { GradeDraft } from "@/lib/api/grade-draft";
 import { addressSelectionSchema, gradeCopy, type PlaceSuggestion } from "@/lib/api/places";
-import { gradeIssues, initialGradeState, type GradeField, type GradeState, type GradeValues } from "./schema";
+import {
+  gradeIssues,
+  gradeValues,
+  initialGradeState,
+  visibleError,
+  type FieldOverrides,
+  type GradeField,
+  type GradeState,
+} from "./schema";
 import { requestGrade } from "./request-grade";
 import { useAddressSearch } from "./use-address-search";
 
@@ -29,8 +36,8 @@ function inputClass(invalid: boolean): string {
 
 /** The free-grade form. A picked business is filled in. Otherwise the owner enters the address. */
 export function ScanForm({ draft }: { draft: GradeDraft }) {
-  const [state, action, pending] = useActionState(requestGrade, initialGradeState);
-  const [clientErrors, setClientErrors] = useState<Partial<Record<GradeField, string>>>({});
+  const [state, action] = useActionState(requestGrade, initialGradeState);
+  const [overrides, setOverrides] = useState<{ answer: GradeState; fields: FieldOverrides } | null>(null);
   const [name, setName] = useState(draft.place?.name || draft.name);
   const [address, setAddress] = useState(draft.place?.address ?? "");
   const [website, setWebsite] = useState(draft.place?.website || draft.website);
@@ -39,31 +46,49 @@ export function ScanForm({ draft }: { draft: GradeDraft }) {
   const [marketing, setMarketing] = useState(false);
   const [city, setCity] = useState("");
   const [region, setRegion] = useState(draft.defaultState);
-  const showLocation = !draft.place && (!draft.addressSearch || state.needsLocation);
+  const [locationOpen, setLocationOpen] = useState(false);
+  const [addressPending, setAddressPending] = useState(false);
+  const showLocation = !draft.place && (!draft.addressSearch || state.needsLocation || locationOpen);
   const widget = useRef<TurnstileHandle>(null);
   const gate = useTurnstileGate(state, state.status !== "idle", widget);
-  const shown = (field: GradeField): string | undefined => clientErrors[field] ?? state.errors[field];
+  const captcha = draft.bot !== null;
+  const blocked = (captcha && gate.token === null) || addressPending;
+  const shown = (field: GradeField): string | undefined => visibleError(field, overrides, state);
+
+  function clearError(...fields: GradeField[]): void {
+    setOverrides((current) => {
+      const prev = current?.answer === state ? current.fields : {};
+      const next: FieldOverrides = { ...prev };
+      for (const field of fields) next[field] = null;
+      return { answer: state, fields: next };
+    });
+  }
 
   function onSubmit(event: FormEvent<HTMLFormElement>): void {
-    if (!gate.token) {
+    if (blocked) {
       event.preventDefault();
       return;
     }
 
     const form = event.currentTarget;
-    const values = readValues(form);
+    const values = gradeValues(new FormData(form));
     const errors = gradeIssues(values, draft.categories, draft.states, showLocation);
 
     if (Object.keys(errors).length > 0) {
       event.preventDefault();
-      setClientErrors(errors);
+      setOverrides((current) => {
+        const prev = current?.answer === state ? current.fields : {};
+        return { answer: state, fields: { ...prev, ...errors } };
+      });
       const first = ORDER.find((field) => errors[field]);
       const node = first ? form.elements.namedItem(first) : null;
       if (node instanceof HTMLElement) node.focus();
       return;
     }
 
-    setClientErrors({});
+    const hidden: FieldOverrides = {};
+    for (const field of Object.keys(state.errors) as GradeField[]) hidden[field] = null;
+    setOverrides({ answer: state, fields: hidden });
     gate.consume();
   }
 
@@ -107,7 +132,7 @@ export function ScanForm({ draft }: { draft: GradeDraft }) {
         autoComplete="organization"
         onChange={(value) => {
           setName(value);
-          setClientErrors((current) => ({ ...current, name: undefined }));
+          clearError("name");
         }}
       />
 
@@ -122,7 +147,7 @@ export function ScanForm({ draft }: { draft: GradeDraft }) {
           autoComplete="street-address"
           onChange={(value) => {
             setAddress(value);
-            setClientErrors((current) => ({ ...current, address: undefined }));
+            clearError("address");
           }}
         />
       ) : draft.addressSearch ? (
@@ -134,9 +159,19 @@ export function ScanForm({ draft }: { draft: GradeDraft }) {
           onResolved={(next) => {
             setCity(next.city);
             setRegion(next.state || draft.defaultState);
-            setClientErrors((current) => ({ ...current, address: undefined, city: undefined }));
+            setLocationOpen(false);
+            clearError("address", "city", "state");
           }}
-          onEdit={() => setCity("")}
+          onEdit={() => {
+            setCity("");
+            setRegion(draft.defaultState);
+          }}
+          onUnresolved={() => {
+            setCity("");
+            setRegion(draft.defaultState);
+            setLocationOpen(true);
+          }}
+          onPending={setAddressPending}
         />
       ) : null}
 
@@ -152,7 +187,7 @@ export function ScanForm({ draft }: { draft: GradeDraft }) {
             autoComplete="address-level2"
             onChange={(value) => {
               setCity(value);
-              setClientErrors((current) => ({ ...current, city: undefined }));
+              clearError("city");
             }}
           />
           <StateField
@@ -161,7 +196,7 @@ export function ScanForm({ draft }: { draft: GradeDraft }) {
             error={shown("state")}
             onChange={(value) => {
               setRegion(value);
-              setClientErrors((current) => ({ ...current, state: undefined }));
+              clearError("state");
             }}
           />
         </div>
@@ -174,7 +209,7 @@ export function ScanForm({ draft }: { draft: GradeDraft }) {
         initial={draft.category}
         suggestions={draft.suggestions}
         error={shown("category")}
-        onChange={() => setClientErrors((current) => ({ ...current, category: undefined }))}
+        onChange={() => clearError("category")}
       />
 
       <Field
@@ -188,7 +223,7 @@ export function ScanForm({ draft }: { draft: GradeDraft }) {
         note={draft.place?.websiteOptional ? draft.copy.noWebsite : undefined}
         onChange={(value) => {
           setWebsite(value);
-          setClientErrors((current) => ({ ...current, website: undefined }));
+          clearError("website");
         }}
       />
       <Field
@@ -202,7 +237,7 @@ export function ScanForm({ draft }: { draft: GradeDraft }) {
         autoComplete="email"
         onChange={(value) => {
           setEmail(value);
-          setClientErrors((current) => ({ ...current, email: undefined }));
+          clearError("email");
         }}
       />
 
@@ -215,7 +250,7 @@ export function ScanForm({ draft }: { draft: GradeDraft }) {
             describedBy={shown("consent") ? "scan-consent-error" : undefined}
             onChange={(checked) => {
               setConsent(checked);
-              setClientErrors((current) => ({ ...current, consent: undefined }));
+              clearError("consent");
             }}
           />
           <ConsentText sentence={draft.copy.consent} />
@@ -234,8 +269,12 @@ export function ScanForm({ draft }: { draft: GradeDraft }) {
       {draft.bot ? (
         <TurnstileField ref={widget} siteKey={draft.bot.siteKey} action={draft.bot.action} onToken={gate.onToken} />
       ) : null}
-      <SubmitButton label={draft.copy.button} working={draft.copy.working} locked={gate.token === null} />
-      {shown("form") ? <p className="text-body-s text-grade-f">{shown("form")}</p> : null}
+      <SubmitButton label={draft.copy.button} working={draft.copy.working} locked={blocked} />
+      {shown("form") ? (
+        <p role="alert" className="text-body-s text-grade-f">
+          {shown("form")}
+        </p>
+      ) : null}
       {draft.place ? (
         <Link href="/" className="text-center text-label-m text-muted hover:text-fg">
           {draft.copy.confirmNo}
@@ -291,6 +330,8 @@ function AddressField({
   error,
   onResolved,
   onEdit,
+  onUnresolved,
+  onPending,
 }: {
   label: string;
   settings: GradeDraft["search"];
@@ -298,32 +339,102 @@ function AddressField({
   error?: string;
   onResolved: (next: { city: string; state: string }) => void;
   onEdit: () => void;
+  onUnresolved: () => void;
+  onPending: (pending: boolean) => void;
 }) {
   const listId = useId();
   const [value, setValue] = useState("");
   const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(0);
   const search = useAddressSearch(value, enabled && open, settings);
+  const flight = useRef<AbortController | null>(null);
+  const request = useRef(0);
+  const suggestions = search.suggestions;
+  const listOpen = open && suggestions.length > 0;
+  const activeIndex = listOpen ? Math.min(active, suggestions.length - 1) : -1;
+  const activeId = activeIndex >= 0 ? `${listId}-${activeIndex}` : undefined;
+
+  function cancel(): void {
+    request.current += 1;
+    flight.current?.abort();
+    onPending(false);
+  }
 
   async function choose(suggestion: PlaceSuggestion): Promise<void> {
     const sessionToken = search.currentSession();
+    flight.current?.abort();
+    const controller = new AbortController();
+    flight.current = controller;
+    const id = ++request.current;
+
     setValue(suggestion.address || suggestion.name);
     setOpen(false);
-    if (!sessionToken) return;
+    if (!sessionToken) {
+      onPending(false);
+      onUnresolved();
+      return;
+    }
 
-    const response = await fetch("/api/v1/places/address-select", {
-      method: "POST",
-      headers: { accept: "application/json", "content-type": "application/json" },
-      body: JSON.stringify({ placeId: suggestion.placeId, sessionToken }),
-    });
-    search.renewSession();
+    onPending(true);
+    try {
+      const response = await fetch("/api/v1/places/address-select", {
+        method: "POST",
+        headers: { accept: "application/json", "content-type": "application/json" },
+        body: JSON.stringify({ placeId: suggestion.placeId, sessionToken }),
+        signal: controller.signal,
+      });
+      if (id !== request.current) return;
+      search.renewSession();
+      if (!response.ok) {
+        onUnresolved();
+        return;
+      }
+      const parsed = addressSelectionSchema.safeParse(await response.json());
+      if (id !== request.current) return;
+      if (!parsed.success || !parsed.data.city || !parsed.data.state) {
+        onUnresolved();
+        return;
+      }
+      setValue(parsed.data.formattedAddress);
+      onResolved({ city: parsed.data.city, state: parsed.data.state });
+    } catch (caught) {
+      if (id !== request.current) return;
+      if (caught instanceof DOMException && caught.name === "AbortError") return;
+      onUnresolved();
+    } finally {
+      if (id === request.current) onPending(false);
+    }
+  }
 
-    if (!response.ok) return;
+  function onKeyDown(event: KeyboardEvent<HTMLInputElement>): void {
+    if (event.nativeEvent.isComposing) return;
 
-    const parsed = addressSelectionSchema.safeParse(await response.json());
-    if (!parsed.success || !parsed.data.city || !parsed.data.state) return;
+    if (event.key === "Escape" && open) {
+      event.preventDefault();
+      setOpen(false);
+      return;
+    }
 
-    setValue(parsed.data.formattedAddress);
-    onResolved({ city: parsed.data.city, state: parsed.data.state });
+    if (!listOpen) return;
+
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      setActive(Math.min(activeIndex + 1, suggestions.length - 1));
+      return;
+    }
+
+    if (event.key === "ArrowUp") {
+      event.preventDefault();
+      setActive(Math.max(activeIndex - 1, 0));
+      return;
+    }
+
+    if (event.key === "Enter" && activeIndex >= 0) {
+      const suggestion = suggestions[activeIndex];
+      if (!suggestion) return;
+      event.preventDefault();
+      void choose(suggestion);
+    }
   }
 
   return (
@@ -336,8 +447,9 @@ function AddressField({
         name="address"
         value={value}
         role="combobox"
-        aria-expanded={open && search.suggestions.length > 0}
+        aria-expanded={listOpen}
         aria-controls={listId}
+        aria-activedescendant={activeId}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? "scan-address-error" : undefined}
         aria-autocomplete="list"
@@ -345,24 +457,29 @@ function AddressField({
         autoComplete="off"
         onFocus={() => setOpen(true)}
         onBlur={() => setOpen(false)}
+        onKeyDown={onKeyDown}
         onChange={(event) => {
+          cancel();
           setValue(event.target.value);
           setOpen(true);
+          setActive(0);
           onEdit();
         }}
         className={inputClass(Boolean(error))}
       />
-      {open && search.suggestions.length > 0 ? (
+      {listOpen ? (
         <ul
           id={listId}
           role="listbox"
           className="absolute top-full z-20 mt-1 max-h-60 w-full overflow-auto rounded-xl border border-line bg-surface py-1 shadow-(--shadow-planCard)"
         >
-          {search.suggestions.map((item) => (
+          {suggestions.map((item, index) => (
             <li key={item.placeId}>
               <button
+                id={`${listId}-${index}`}
                 type="button"
                 role="option"
+                aria-selected={index === activeIndex}
                 onMouseDown={(event) => event.preventDefault()}
                 onClick={() => void choose(item)}
                 className="flex w-full cursor-pointer flex-col px-4 py-2 text-left hover:bg-surface-subtle"
@@ -403,12 +520,53 @@ function CategoryField({
   const listId = useId();
   const [value, setValue] = useState(initial);
   const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(0);
   const exact = categories.includes(value);
   const query = value.trim().toLowerCase();
   const offered = !query && suggestions.length > 0 ? suggestions : null;
   const matches = query
     ? categories.filter((category) => category.toLowerCase().includes(query)).slice(0, 8)
     : (offered ?? categories.slice(0, 8));
+  const listOpen = open && !exact && !offered && matches.length > 0;
+  const activeIndex = listOpen ? Math.min(active, matches.length - 1) : -1;
+  const activeId = activeIndex >= 0 ? `${listId}-${activeIndex}` : undefined;
+
+  function pick(category: string): void {
+    setValue(category);
+    setOpen(false);
+    onChange();
+  }
+
+  function onKeyDown(event: KeyboardEvent<HTMLInputElement>): void {
+    if (event.nativeEvent.isComposing) return;
+
+    if (event.key === "Escape" && open) {
+      event.preventDefault();
+      setOpen(false);
+      return;
+    }
+
+    if (!listOpen) return;
+
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      setActive(Math.min(activeIndex + 1, matches.length - 1));
+      return;
+    }
+
+    if (event.key === "ArrowUp") {
+      event.preventDefault();
+      setActive(Math.max(activeIndex - 1, 0));
+      return;
+    }
+
+    if (event.key === "Enter" && activeIndex >= 0) {
+      const category = matches[activeIndex];
+      if (!category) return;
+      event.preventDefault();
+      pick(category);
+    }
+  }
 
   return (
     <div className="relative flex flex-col gap-1.5">
@@ -423,10 +581,7 @@ function CategoryField({
               <button
                 key={category}
                 type="button"
-                onClick={() => {
-                  setValue(category);
-                  onChange();
-                }}
+                onClick={() => pick(category)}
                 className="inline-flex h-6.5 cursor-pointer items-center rounded-full border border-line px-2.5 text-label-s text-fg"
               >
                 {category}
@@ -440,40 +595,41 @@ function CategoryField({
         name="category"
         value={value}
         role="combobox"
-        aria-expanded={open && !exact}
+        aria-expanded={listOpen}
         aria-controls={listId}
+        aria-activedescendant={activeId}
         aria-invalid={error ? true : undefined}
+        aria-describedby={error ? "scan-category-error" : undefined}
         aria-autocomplete="list"
         placeholder="Start typing, e.g. Med spa"
         autoComplete="off"
         onFocus={() => setOpen(true)}
         onBlur={() => setOpen(false)}
+        onKeyDown={onKeyDown}
         onChange={(event) => {
           setValue(event.target.value);
           setOpen(true);
+          setActive(0);
           onChange();
         }}
         className={inputClass(Boolean(error))}
       />
-      {open && !exact && !offered && matches.length > 0 ? (
+      {listOpen ? (
         <ul
           id={listId}
           role="listbox"
           className="absolute top-full z-20 mt-1 max-h-60 w-full overflow-auto rounded-xl border border-line bg-surface py-1 shadow-(--shadow-planCard)"
         >
           {!query ? <li className="px-4 pt-2 pb-1 text-label-s text-muted">{hint}</li> : null}
-          {matches.map((category) => (
+          {matches.map((category, index) => (
             <li key={category}>
               <button
+                id={`${listId}-${index}`}
                 type="button"
                 role="option"
-                aria-selected={category === value}
+                aria-selected={index === activeIndex}
                 onMouseDown={(event) => event.preventDefault()}
-                onClick={() => {
-                  setValue(category);
-                  setOpen(false);
-                  onChange();
-                }}
+                onClick={() => pick(category)}
                 className="flex w-full cursor-pointer px-4 py-2 text-left text-body-m text-fg hover:bg-surface-subtle"
               >
                 {category}
@@ -482,7 +638,11 @@ function CategoryField({
           ))}
         </ul>
       ) : null}
-      {error ? <p className="text-body-s text-grade-f">{error}</p> : null}
+      {error ? (
+        <p id="scan-category-error" className="text-body-s text-grade-f">
+          {error}
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -508,6 +668,7 @@ function StateField({
         name="state"
         value={value}
         aria-invalid={error ? true : undefined}
+        aria-describedby={error ? "scan-state-error" : undefined}
         onChange={(event) => onChange(event.target.value)}
         className={inputClass(Boolean(error))}
       >
@@ -517,7 +678,11 @@ function StateField({
           </option>
         ))}
       </select>
-      {error ? <p className="text-body-s text-grade-f">{error}</p> : null}
+      {error ? (
+        <p id="scan-state-error" className="text-body-s text-grade-f">
+          {error}
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -628,33 +793,3 @@ function Field({
   );
 }
 
-function readValues(form: HTMLFormElement): GradeValues {
-  return {
-    mode: valueOf(form, "mode") === "place" ? "place" : "fallback",
-    name: valueOf(form, "name"),
-    address: valueOf(form, "address"),
-    city: valueOf(form, "city"),
-    state: valueOf(form, "state"),
-    category: valueOf(form, "category"),
-    website: valueOf(form, "website"),
-    email: valueOf(form, "email"),
-    consent: checked(form, "consent"),
-    marketing: checked(form, "marketing"),
-    placeId: valueOf(form, "placeId"),
-    selection: valueOf(form, "selection"),
-    started: valueOf(form, "started"),
-    botToken: valueOf(form, "cf-turnstile-response"),
-    message: valueOf(form, "message"),
-  };
-}
-
-function valueOf(form: HTMLFormElement, name: string): string {
-  const field = form.elements.namedItem(name);
-  if (field instanceof HTMLInputElement || field instanceof HTMLSelectElement) return field.value;
-  return "";
-}
-
-function checked(form: HTMLFormElement, name: string): boolean {
-  const field = form.elements.namedItem(name);
-  return field instanceof HTMLInputElement && field.checked;
-}
