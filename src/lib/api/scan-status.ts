@@ -65,8 +65,24 @@ const scanSchema = z
   })
   .passthrough();
 
+const apiErrorSchema = z
+  .object({
+    error: z
+      .object({
+        code: z.string().optional(),
+        message_key: z.string().optional(),
+      })
+      .optional(),
+  })
+  .passthrough();
+
 type Scan = z.infer<typeof scanSchema>;
-type Loaded = { status: "ok"; scan: Scan } | { status: "missing" } | { status: "error" };
+type ScanFailure = { status: "error"; httpStatus: number; code: string; messageKey: string; detail: string };
+type Loaded = { status: "ok"; scan: Scan } | { status: "missing" } | ScanFailure;
+
+function failure(httpStatus: number, code: string, messageKey = "", detail = ""): ScanFailure {
+  return { status: "error", httpStatus, code, messageKey, detail };
+}
 
 async function loadScan(token: string): Promise<Loaded> {
   try {
@@ -75,13 +91,31 @@ async function loadScan(token: string): Promise<Loaded> {
     });
 
     if (response.status === 404) return { status: "missing" };
-    if (!response.ok) return { status: "error" };
+
+    if (!response.ok) {
+      const body = apiErrorSchema.safeParse(await response.json().catch(() => null));
+      const error = body.success ? body.data.error : undefined;
+
+      return failure(response.status, error?.code ?? "", error?.message_key ?? "");
+    }
 
     const parsed = scanSchema.safeParse(await response.json());
 
-    return parsed.success ? { status: "ok", scan: parsed.data } : { status: "error" };
-  } catch {
-    return { status: "error" };
+    if (!parsed.success) {
+      const detail = parsed.error.issues
+        .slice(0, 8)
+        .map((issue) => issue.path.join("."))
+        .filter((path) => path.length > 0)
+        .join(", ");
+
+      return failure(502, "invalid_response", "", detail);
+    }
+
+    return { status: "ok", scan: parsed.data };
+  } catch (error) {
+    const missingKey = error instanceof Error && error.message === "FRONTEND_FORWARD_KEY is not set";
+
+    return failure(503, missingKey ? "not_signed" : "unavailable");
   }
 }
 
@@ -163,12 +197,24 @@ function waitingMessage(scan: Scan, entries: Record<string, string>, failureDeta
   return waiting;
 }
 
-/** The waiting card. `ready` means the result page can show the grade. Null when the read failed. */
-export async function scanCard(token: string): Promise<ScanCard | null> {
+export type ScanPoll =
+  | { status: "card"; card: ScanCard }
+  | { status: "error"; httpStatus: number; code: string; messageKey: string; detail: string };
+
+/** The waiting card. `ready` means the result page can show the grade. */
+export async function scanCard(token: string): Promise<ScanPoll> {
   const [loaded, entries] = await Promise.all([loadScan(token), wordingEntries("site")]);
 
-  if (loaded.status === "error") return null;
-  if (loaded.status === "missing") return stoppedCard(entries);
+  if (loaded.status === "error") {
+    return {
+      status: "error",
+      httpStatus: loaded.httpStatus,
+      code: loaded.code,
+      messageKey: loaded.messageKey,
+      detail: loaded.detail,
+    };
+  }
+  if (loaded.status === "missing") return { status: "card", card: stoppedCard(entries) };
 
   const scan = loaded.scan;
   const name = leadName(scan);
@@ -182,18 +228,21 @@ export async function scanCard(token: string): Promise<ScanCard | null> {
     : "";
 
   return {
-    name,
-    title: name
-      ? fillTemplate(wording(entries, "site.scan.grading", "Grading {domain}"), { domain: name })
-      : wording(entries, "site.scan.waiting_for_a_free_measuring_slot", "Waiting for a free measuring slot…"),
-    message: readable
-      ? wording(entries, "site.scan.waiting_for_a_free_measuring_slot", "Waiting for a free measuring slot…")
-      : waitingMessage(scan, entries, failureDetail),
-    ready: readable,
-    polling: !STOPPED.has(scan.status),
-    waitMs: scan.startsBy ? 300_000 : 30_000,
-    directory: directory.text,
-    directoryReady: directory.ready,
+    status: "card",
+    card: {
+      name,
+      title: name
+        ? fillTemplate(wording(entries, "site.scan.grading", "Grading {domain}"), { domain: name })
+        : wording(entries, "site.scan.waiting_for_a_free_measuring_slot", "Waiting for a free measuring slot…"),
+      message: readable
+        ? wording(entries, "site.scan.waiting_for_a_free_measuring_slot", "Waiting for a free measuring slot…")
+        : waitingMessage(scan, entries, failureDetail),
+      ready: readable,
+      polling: !STOPPED.has(scan.status),
+      waitMs: scan.startsBy ? 300_000 : 30_000,
+      directory: directory.text,
+      directoryReady: directory.ready,
+    },
   };
 }
 

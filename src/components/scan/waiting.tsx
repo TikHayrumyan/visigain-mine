@@ -20,6 +20,7 @@ export function Waiting() {
 function LiveWaiting({ token }: { token: string }) {
   const router = useRouter();
   const [card, setCard] = useState<ScanCard | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
   const polling = card?.polling ?? true;
   const waitMs = card?.waitMs ?? 30_000;
 
@@ -27,9 +28,18 @@ function LiveWaiting({ token }: { token: string }) {
     const response = await fetch(`/api/v1/scans/${encodeURIComponent(token)}`, {
       headers: { accept: "application/json" },
     });
-    if (!response.ok) return;
-    const parsed = scanCardSchema.safeParse(await response.json());
+    const body: unknown = await response.json().catch(() => null);
+
+    if (!response.ok) {
+      const error = readPollError(body);
+      const parts = [String(response.status), error.code, error.messageKey, error.detail].filter((part) => part.length > 0);
+      setProblem(parts.join(" "));
+      return;
+    }
+
+    const parsed = scanCardSchema.safeParse(body);
     if (!parsed.success) return;
+    setProblem(null);
     if (parsed.data.ready) {
       router.push(`/scan/result?token=${encodeURIComponent(token)}`);
       return;
@@ -48,6 +58,7 @@ function LiveWaiting({ token }: { token: string }) {
     <WaitingLayout
       title={card?.title ?? "Waiting for a free measuring slot…"}
       message={card?.message ?? "Waiting for a free measuring slot…"}
+      problem={problem}
       progress={40}
       onRefresh={() => void load()}
     />
@@ -74,20 +85,40 @@ function DemoWaiting() {
     <WaitingLayout
       title={`Grading ${website}`}
       message="Waiting for a free measuring slot…"
+      problem={null}
       progress={progress}
       onRefresh={() => setProgress((value) => Math.min(100, value + STEP))}
     />
   );
 }
 
+function readPollError(body: unknown): { code: string; messageKey: string; detail: string } {
+  if (!body || typeof body !== "object" || !("error" in body)) {
+    return { code: "", messageKey: "", detail: "" };
+  }
+
+  const error = body.error;
+  if (!error || typeof error !== "object") return { code: "", messageKey: "", detail: "" };
+
+  const record = error as { code?: unknown; message_key?: unknown; detail?: unknown };
+
+  return {
+    code: typeof record.code === "string" ? record.code : "",
+    messageKey: typeof record.message_key === "string" ? record.message_key : "",
+    detail: typeof record.detail === "string" ? record.detail : "",
+  };
+}
+
 function WaitingLayout({
   title,
   message,
+  problem,
   progress,
   onRefresh,
 }: {
   title: string;
   message: string;
+  problem: string | null;
   progress: number;
   onRefresh: () => void;
 }) {
@@ -121,6 +152,7 @@ function WaitingLayout({
             />
             {message}
           </p>
+          {problem ? <p className="text-body-m text-grade-f">{problem}</p> : null}
           <div className={`h-3 overflow-hidden rounded-full ${styles.track}`}>
             <div
               className="h-full rounded-full bg-green transition-[width] duration-700 ease-out"

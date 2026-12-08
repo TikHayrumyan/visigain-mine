@@ -34,11 +34,14 @@ export async function GET(request: Request, context: { params: Promise<{ token: 
     return Response.json({ error: "unknown" }, { status: 404 });
   }
 
-  const card = await scanCard(token);
+  const result = await scanCard(token);
 
-  if (!card) {
-    return Response.json({ error: "unavailable" }, { status: 503 });
+  if (result.status === "error") {
+    return Response.json(
+      { error: { code: result.code, message_key: result.messageKey, detail: result.detail } },
+      { status: result.httpStatus },
+    );
   }
 
-  return Response.json(card);
+  return Response.json(result.card);
 }

@@ -14,7 +14,11 @@ type TurnstileFieldProps = {
   onToken: (token: string | null) => void;
 };
 
-/** The widget Cloudflare recommends for React. Defaults stay as the library ships them. */
+/**
+ * Managed widget from the API sitekey.
+ * `interaction-only` is Cloudflare's appearance: the checkbox stays hidden unless a visitor must solve it.
+ * Invisible mode is a widget type chosen in the Cloudflare dashboard, not a client `size`.
+ */
 export function TurnstileField({ ref, siteKey, action, onToken }: TurnstileFieldProps) {
   const widget = useRef<TurnstileInstance>(null);
 
@@ -30,7 +34,7 @@ export function TurnstileField({ ref, siteKey, action, onToken }: TurnstileField
     <Turnstile
       ref={widget}
       siteKey={siteKey}
-      options={action ? { action } : undefined}
+      options={{ appearance: "interaction-only", ...(action ? { action } : {}) }}
       onSuccess={onToken}
       onExpire={() => onToken(null)}
       onError={() => onToken(null)}
