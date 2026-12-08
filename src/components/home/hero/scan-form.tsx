@@ -17,7 +17,7 @@ import { motion, useMotionValue } from "motion/react";
 
 import { PRIMARY_BUTTON } from "@/components/ui/button-styles";
 import { FREE_SCAN } from "@/config/navigation";
-import { PLACE_SEARCH_DEFAULTS, type PlaceSearchSettings, type PlaceSuggestion } from "@/lib/api/places";
+import { PLACE_SEARCH_DEFAULTS, placeSelectionSchema, selectionSearch, type PlaceSearchSettings, type PlaceSuggestion } from "@/lib/api/places";
 import { usePlaceSearch } from "./use-place-search";
 
 type Variant = "hero" | "cta";
@@ -220,6 +220,7 @@ export function ScanForm({ variant = "hero", animate = false, search = PLACE_SEA
   const listId = useId();
   const fieldRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const picking = useRef(false);
 
   const [mode, setMode] = useState<Mode>("business");
   const [value, setValue] = useState("");
@@ -275,7 +276,7 @@ export function ScanForm({ variant = "hero", animate = false, search = PLACE_SEA
     setDismissed(true);
   }
 
-  function onSubmit(event: FormEvent<HTMLFormElement>): void {
+  async function onSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
 
     const input = inputRef.current;
@@ -305,8 +306,23 @@ export function ScanForm({ variant = "hero", animate = false, search = PLACE_SEA
     }
 
     if (isBusiness && picked && sameName(picked.name, query)) {
-      const params = new URLSearchParams({ place: picked.placeId, session: picked.session });
-      router.push(`${FREE_SCAN.href}?${params}`);
+      if (picking.current) return;
+      picking.current = true;
+      try {
+        const response = await fetch("/api/v1/places/select", {
+          method: "POST",
+          headers: { accept: "application/json", "content-type": "application/json" },
+          body: JSON.stringify({ placeId: picked.placeId, sessionToken: picked.session }),
+        });
+        const parsed = placeSelectionSchema.safeParse(await response.json().catch(() => null));
+        if (!response.ok || !parsed.success) {
+          setPicked(null);
+          return;
+        }
+        router.push(`${FREE_SCAN.href}?${selectionSearch(parsed.data)}`);
+      } finally {
+        picking.current = false;
+      }
       return;
     }
 
