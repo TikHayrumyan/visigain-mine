@@ -318,7 +318,7 @@ function ReportOffer({ label, locked = null }: { label: string; locked?: string 
               <span className="w-13" />
             </div>
             <div className="h-149.5 overflow-hidden">
-              <Image src="/images/cta/rank-tracking.png" alt="" width={2000} height={2660} className="w-full" />
+              <Image src="/images/cta/rank-tracking.webp" alt="" width={2000} height={2660} className="w-full" />
             </div>
           </div>
         </div>

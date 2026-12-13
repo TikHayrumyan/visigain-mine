@@ -20,7 +20,7 @@ export function ProductPreview() {
                 <span className="w-6.5 lg:w-13" />
               </div>
               <Image
-                src="/images/hero/dashboard.png"
+                src="/images/hero/dashboard.webp"
                 alt="The Visigain dashboard: the visibility grade, the key numbers and the fixes to do first"
                 width={3000}
                 height={2000}

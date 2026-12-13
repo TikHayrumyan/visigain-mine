@@ -64,7 +64,7 @@ function RankWindow() {
       </div>
       <div className="h-149.5 overflow-hidden">
         <Image
-          src="/images/cta/rank-tracking.png"
+          src="/images/cta/rank-tracking.webp"
           alt="Rank tracking: positions on Google, Maps and the map pack"
           width={2000}
           height={2660}
