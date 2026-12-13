@@ -11,6 +11,8 @@ const STAGGER_SECONDS = 0.08;
 
 /** The row of review ratings under the hero: one line on a wide screen, two on a phone. */
 export function ReviewRatings({ ratings }: { ratings: readonly ReviewRating[] }) {
+  if (ratings.length === 0) return null;
+
   return (
     <section
       aria-label="Review ratings"

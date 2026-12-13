@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { HeroSurface } from "@/components/home/hero/hero-surface";
+import { wordingSentence } from "@/lib/api/wording";
 
 const TITLE = "Contact";
 
@@ -10,7 +11,11 @@ const TYPE_WINDOW_MS = 650;
  * The dark panel, the typed title and the reply line. The panel is 334px on a wide screen and 304px on a phone.
  * The compact header watches it.
  */
-export function ContactHero() {
+export async function ContactHero() {
+  const lead = await wordingSentence(
+    "site.contact.write_to_us_and_a_person",
+    "Have a question? Write to us and a real person will get back to you.",
+  );
   return (
     <HeroSurface
       aria-labelledby="contact-title"
@@ -39,9 +44,7 @@ export function ContactHero() {
           </span>
         </h1>
         <div className="mt-4 flex w-full flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-          <p className="faq-subtitle text-body-l text-muted">
-            Write to us and a person will answer, usually within one working day.
-          </p>
+          <p className="faq-subtitle text-body-l text-muted">{lead}</p>
           <p className="faq-subtitle flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-label-m text-muted lg:shrink-0 lg:flex-nowrap">
             <span className="inline-flex items-center gap-2.5">
               <Image src="/icons/contact-live.svg" alt="" width={16} height={16} />

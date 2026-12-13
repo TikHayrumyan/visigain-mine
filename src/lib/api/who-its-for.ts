@@ -40,6 +40,65 @@ function entry(entries: Record<string, string> | null, key: string): string | nu
   return value ? value : null;
 }
 
+const CARD_ART: Record<string, { image: string; width: number; height: number }> = {
+  home_services: { image: "/images/who/home-services.webp", width: 896, height: 1200 },
+  health_beauty: { image: "/images/who/health-beauty.webp", width: 896, height: 1200 },
+  legal_finance: { image: "/images/who/legal-finance.webp", width: 1264, height: 848 },
+};
+
+const REMAINING_ART = { image: "/images/who/food-drink.webp", width: 896, height: 1200 };
+
+/** One card per cardId. The number is how many types share that card, never a typed total. */
+function audienceCards(catalog: CategoryCatalog): WhoItsForContent["groups"] {
+  const buckets = new Map<
+    string,
+    { name: string; order: number; labels: { label: string; featured: boolean; order: number }[] }
+  >();
+
+  for (const type of catalog.types) {
+    if (!type.cardId || !type.cardLabel.trim()) continue;
+
+    const row = { label: type.label, featured: type.featured, order: type.order };
+    const current = buckets.get(type.cardId);
+
+    if (!current) {
+      buckets.set(type.cardId, { name: type.cardLabel, order: type.order, labels: [row] });
+      continue;
+    }
+
+    current.order = Math.min(current.order, type.order);
+    current.labels.push(row);
+  }
+
+  if (buckets.size === 0) return null;
+
+  const cardOrder = ["Home services", "Health & beauty", "Legal & finance", "Local shops & services"];
+
+  return [...buckets.entries()]
+    .sort((left, right) => {
+      const leftAt = cardOrder.indexOf(left[1].name);
+      const rightAt = cardOrder.indexOf(right[1].name);
+      return (leftAt === -1 ? cardOrder.length : leftAt) - (rightAt === -1 ? cardOrder.length : rightAt);
+    })
+    .map(([id, card]) => {
+      const art = CARD_ART[id] ?? REMAINING_ART;
+      const examples = card.labels
+        .sort((left, right) => Number(right.featured) - Number(left.featured) || left.order - right.order)
+        .slice(0, 3)
+        .map((item) => item.label);
+
+      return {
+        id,
+        name: card.name,
+        count: card.labels.length,
+        examples: examples.join(" · "),
+        image: art.image,
+        width: art.width,
+        height: art.height,
+      };
+    });
+}
+
 /** Featured names run on the first row, in admin order. The rest fill the other two rows. */
 function marqueeRows(catalog: CategoryCatalog): WhoItsForContent["rows"] {
   const featured = catalog.types
@@ -75,6 +134,7 @@ export async function whoItsForContent(): Promise<WhoItsForContent> {
   const seeAllTemplate = stats ? entry(entries, "site.web.who.see_all") : null;
 
   return {
+    groups: catalog ? audienceCards(catalog) : null,
     heading: headingTemplate
       ? fillTemplate(headingTemplate, { types: String(stats?.rounded.businessTypes) })
       : DESIGN.heading,

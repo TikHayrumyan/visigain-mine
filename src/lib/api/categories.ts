@@ -50,6 +50,7 @@ const catalogTypeSchema = z
   .object({
     id: z.string().min(1),
     label: z.string().min(1),
+    cardId: z.string().min(1).optional(),
     cardLabel: z.string(),
     googleCategoryCount: z.number().int().nonnegative(),
     featured: z.boolean(),
@@ -106,7 +107,19 @@ export type WhoItsForContent = {
   idleCount: string | null;
   /** Three chip rows. Null when the catalog did not load: the section shows skeletons. */
   rows: readonly [readonly string[], readonly string[], readonly string[]] | null;
+  /** The four audience cards. Null when the catalog has no card ids: the page keeps its designed cards. */
+  groups: readonly AudienceCard[] | null;
   bot: { siteKey: string; action: string } | null;
+};
+
+export type AudienceCard = {
+  id: string;
+  name: string;
+  count: number;
+  examples: string;
+  image: string;
+  width: number;
+  height: number;
 };
 
 export type WaitlistState =

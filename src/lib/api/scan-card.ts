@@ -32,6 +32,7 @@ export type GradeCheck = {
 };
 
 export type GradeFix = {
+  open: string;
   title: string;
   area: string;
   why: string;
@@ -42,6 +43,7 @@ export type GradeFix = {
 };
 
 export type GradeMore = {
+  open: string;
   title: string;
   effort: string;
   diy: boolean | null;
@@ -100,7 +102,8 @@ export type LiveGrade = {
   speed: string | null;
   profile: string | null;
   map: { sentence: string; names: readonly string[] } | null;
-  ai: { body: string } | null;
+  ai: { lines: readonly string[]; namedInsteadLabel: string | null; namedInstead: readonly string[] } | null;
+  forward: { label: string; helper: string | null; mailto: string } | null;
   competitor: { name: string; letter: string; score: string } | null;
   lockedFixes: string | null;
   labels: GradeLabels;

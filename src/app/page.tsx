@@ -31,7 +31,7 @@ export default async function HomePage() {
   return (
     <>
       <Hero search={search} />
-      <ReviewRatings ratings={reviewRatings(scores)} />
+      <ReviewRatings ratings={reviewRatings(scores).filter((rating) => rating.reviewCount > 0)} />
       <YouVsTop />
       <WhoItsFor content={audience} />
       <AiVisibility />

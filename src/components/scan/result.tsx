@@ -184,6 +184,7 @@ export function Result({
           <ReportOffer
             label={live ? (reportLabel ?? "Get the Full Report") : "Get the Full Report ($199)"}
             locked={live?.lockedFixes ?? null}
+            areas={areas}
           />
         </div>
       </section>
@@ -277,7 +278,15 @@ function Walkthrough({ website }: { website: string }) {
 }
 
 /** The closing offer: the same dotted field and product window as the home CTA, with the sample area card over it. */
-function ReportOffer({ label, locked = null }: { label: string; locked?: string | null }) {
+function ReportOffer({
+  label,
+  locked = null,
+  areas,
+}: {
+  label: string;
+  locked?: string | null;
+  areas: readonly { name: string; label: string; width: number; bar: string }[];
+}) {
   return (
     <HeroSurface
       markHero={false}
@@ -323,7 +332,14 @@ function ReportOffer({ label, locked = null }: { label: string; locked?: string 
           </div>
         </div>
         <div className="absolute top-33 left-167.5 hidden lg:block">
-          <AreaScoresCard />
+          <AreaScoresCard
+            areas={areas.map((area) => ({
+              name: area.name,
+              score: area.width > 0 ? area.width : undefined,
+              bar: area.bar,
+              label: area.label,
+            }))}
+          />
         </div>
       </div>
     </HeroSurface>

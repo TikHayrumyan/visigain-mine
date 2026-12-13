@@ -1,4 +1,5 @@
 import { HeroSurface } from "@/components/home/hero/hero-surface";
+import { wordingSentence } from "@/lib/api/wording";
 
 const TITLE = "A sample report";
 
@@ -9,7 +10,11 @@ const TYPE_WINDOW_MS = 650;
  * The dark panel and the typed title. The panel is 350px on a wide screen and 250px on a phone.
  * The compact header watches it.
  */
-export function SampleHero() {
+export async function SampleHero() {
+  const subtitle = await wordingSentence(
+    "site.sample.what_a_full_report_looks_like",
+    "Here's what a Full Report looks like, shown with a made-up business.",
+  );
   return (
     <HeroSurface
       aria-labelledby="sample-title"
@@ -38,9 +43,7 @@ export function SampleHero() {
               ))}
             </span>
           </h1>
-          <p className="faq-subtitle text-body-l text-muted">
-            What a full Visibility Grade report looks like, using an invented business.
-          </p>
+          <p className="faq-subtitle text-body-l text-muted">{subtitle}</p>
         </div>
       </div>
     </HeroSurface>

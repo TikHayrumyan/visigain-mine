@@ -27,6 +27,16 @@ export default async function WaitingPage({ searchParams }: { searchParams: Prom
       <Waiting
         expiredMessage={wording(entries, "site.v.this_link_has_expired", "This link has expired.")}
         expiredLabel={wording(entries, "site.v.get_a_fresh_free_grade", "Get a fresh free grade")}
+        aside={wording(
+          entries,
+          "site.scan.this_usually_takes_5_to_15",
+          "This usually takes 5 to 15 minutes. You can close this page; we'll email you.",
+        )}
+        updates={wording(
+          entries,
+          "site.scan.this_page_updates_by_itself_while",
+          "This page updates by itself while we grade.",
+        )}
       />
     </Suspense>
   );

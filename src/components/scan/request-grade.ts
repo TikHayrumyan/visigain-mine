@@ -37,7 +37,33 @@ const FIELD_BY_CODE: Record<string, GradeField> = {
   bot_unavailable: "form",
 };
 
-function gradeBody(values: GradeValues): Record<string, unknown> {
+function clip(value: string, max: number): string {
+  return value.trim().slice(0, max);
+}
+
+/** First-touch fields from the hidden inputs. Empty ones stay off the body. */
+function visitFields(formData: FormData): Record<string, unknown> {
+  const landing = clip(String(formData.get("landing") ?? ""), 200);
+  const seen = clip(String(formData.get("seen") ?? ""), 40);
+  const ref = clip(String(formData.get("ref") ?? ""), 500);
+  const utm = {
+    source: clip(String(formData.get("utmSource") ?? ""), 200),
+    medium: clip(String(formData.get("utmMedium") ?? ""), 200),
+    campaign: clip(String(formData.get("utmCampaign") ?? ""), 200),
+    term: clip(String(formData.get("utmTerm") ?? ""), 200),
+    content: clip(String(formData.get("utmContent") ?? ""), 200),
+  };
+  const filled = Object.fromEntries(Object.entries(utm).filter((entry) => entry[1]));
+
+  return {
+    ...(landing.startsWith("/") ? { landing } : {}),
+    ...(seen ? { seen } : {}),
+    ...(ref ? { ref } : {}),
+    ...(Object.keys(filled).length > 0 ? { utm: filled } : {}),
+  };
+}
+
+function gradeBody(values: GradeValues, formData: FormData): Record<string, unknown> {
   const shared = {
     category: values.category,
     email: values.email,
@@ -46,8 +72,8 @@ function gradeBody(values: GradeValues): Record<string, unknown> {
     started: values.started,
     botToken: values.botToken,
     message: "",
-    landing: "/",
     locale: "en",
+    ...visitFields(formData),
   };
 
   if (values.mode === "place") {
@@ -103,7 +129,7 @@ export async function requestGrade(_previous: GradeState, formData: FormData): P
   try {
     const response = await backendFetch("/api/v1/places/scan", {
       method: "POST",
-      body: gradeBody(parsed),
+      body: gradeBody(parsed, formData),
       signal: AbortSignal.timeout(SEND_LIMIT_MS),
     });
 

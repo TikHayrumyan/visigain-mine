@@ -26,17 +26,14 @@ function Reveal({ delay, children }: { delay: number; children: ReactNode }) {
 }
 
 /** The sample notice and the report cards, in one column on a phone. */
-export function SampleReport({ report }: { report: SampleReportView | null }) {
+export function SampleReport({ report, notice }: { report: SampleReportView | null; notice: string }) {
   return (
     <section className="bg-bg pt-8 pb-16 lg:pt-16 lg:pb-35">
       <div className="mx-auto flex w-full max-w-360 flex-col gap-3 px-5 lg:gap-5 lg:px-30">
         <Reveal delay={0}>
           <div className="flex flex-col gap-1 rounded-card bg-chip-warn px-4 py-3 lg:flex-row lg:items-center lg:gap-4 lg:py-3.5 lg:pr-4 lg:pl-7">
             <p className="shrink-0 font-display text-title-s text-chip-warn-text">Sample</p>
-            <p className="text-body-m text-fg">
-              The business is invented, and so are its findings. A real report has the same parts, with what we
-              measured for your business.
-            </p>
+            <p className="text-body-m text-fg">{notice}</p>
           </div>
         </Reveal>
         {report ? (

@@ -1,6 +1,7 @@
 import "server-only";
 
 import { backendFetch } from "./backend-fetch";
+import { wordingSentence } from "./wording";
 import { PLACE_SEARCH_DEFAULTS, placesFormSchema, type PlaceSearchSettings } from "./places";
 
 const FORM_TIMEOUT_MS = 2_500;
@@ -12,12 +13,26 @@ export async function placeSearchSettings(): Promise<PlaceSearchSettings> {
       signal: AbortSignal.timeout(FORM_TIMEOUT_MS),
     });
 
-    if (!response.ok) return PLACE_SEARCH_DEFAULTS;
+    if (!response.ok) return { ...PLACE_SEARCH_DEFAULTS, mapsAttribution: null };
 
     const parsed = placesFormSchema.safeParse(await response.json());
 
-    return parsed.success ? parsed.data.search : PLACE_SEARCH_DEFAULTS;
+    if (!parsed.success) return { ...PLACE_SEARCH_DEFAULTS, mapsAttribution: null };
+
+    return withMapsAttribution(parsed.data.search);
   } catch {
-    return PLACE_SEARCH_DEFAULTS;
+    return { ...PLACE_SEARCH_DEFAULTS, mapsAttribution: null };
   }
+}
+
+type SearchSettings = PlaceSearchSettings extends infer Settings ? Omit<Settings, "mapsAttribution"> : never;
+
+/** The attribution sentence is a wording. The form only says whether the source is Google Maps. */
+export async function withMapsAttribution(search: SearchSettings): Promise<PlaceSearchSettings> {
+  if (search.attribution !== "google_maps") return { ...search, mapsAttribution: null };
+
+  return {
+    ...search,
+    mapsAttribution: await wordingSentence("site.place_search.attribution", "Google Maps"),
+  };
 }

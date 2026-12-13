@@ -83,6 +83,7 @@ export type SampleArea = {
   name: string;
   score?: number;
   bar?: string;
+  hint?: string;
 };
 
 export type SampleReportView = {
@@ -104,6 +105,19 @@ function shownScore(value: number): string {
 }
 
 /** The sample card's bands. 70 and up is green, 50 and up is yellow, the rest is orange. */
+const AREA_HINTS: Record<string, string> = {
+  Findability: "site.scan.can_buyers_find_you_on_google",
+  Credibility: "site.scan.do_your_reviews_listings_and_website",
+  Experience: "site.scan.is_your_website_quick_easy_to",
+  Evidence: "site.scan.does_your_website_show_proof_named",
+  Reach: "site.scan.are_you_active_on_the_social",
+};
+
+function areaHint(name: string, entries: Record<string, string>): string {
+  const key = AREA_HINTS[name];
+  return key ? (entries[key]?.trim() ?? "") : "";
+}
+
 function barTone(score: number): string {
   if (score >= 70) return "bg-green";
   if (score >= 50) return "bg-grade-c";
@@ -148,7 +162,9 @@ function averageLine(
   if (!label) return null;
   const averageScore = Number(value);
   const below = average?.below === true;
-  const mark = Number.isFinite(averageScore) ? `${shownScore(Math.abs(score - averageScore))} ${below ? "below" : "above"}` : "";
+  const mark = Number.isFinite(averageScore)
+    ? `${shownScore(Math.abs(score - averageScore))} ${below ? "below" : "above"}`
+    : "";
   return { label, value, mark, above: !below };
 }
 
@@ -178,7 +194,8 @@ export function sampleReportView(value: unknown, entries: Record<string, string>
     const name = clean(row.data.name);
     if (!name) continue;
     const score = row.data.score ?? undefined;
-    areas.push(score == null ? { name } : { name, score, bar: barTone(score) });
+    const hint = areaHint(name, entries);
+    areas.push(score == null ? { name, hint } : { name, score, bar: barTone(score), hint });
   }
 
   const fixes: SampleFix[] = [];

@@ -1,6 +1,7 @@
 "use client";
 
 import { motion, useReducedMotion } from "motion/react";
+import Image from "next/image";
 import styles from "@/components/home/hero/hero.module.css";
 import type { SampleArea } from "@/lib/sample-report";
 
@@ -17,10 +18,26 @@ export function AreaCard({ areas }: { areas: readonly SampleArea[] }) {
         <p className="text-body-m text-muted">Your score in each area, out of 100</p>
       </div>
       <ul className="flex flex-col gap-5 pt-6">
-        {areas.map(({ name, score, bar }) => (
+        {areas.map(({ name, score, bar, hint }) => (
           <li key={name} className="flex flex-col gap-2">
             <div className="flex justify-between gap-2 text-label-m text-fg">
-              <span>{name}</span>
+              <span className="flex min-w-0 items-center gap-1.5">
+                <span>{name}</span>
+                {hint ? (
+                  <span className="group relative inline-flex">
+                    <button type="button" className="grid size-4 cursor-pointer place-items-center" aria-label={hint}>
+                      <Image src="/icons/info.svg" alt="icon information" width={16} height={16} />
+                    </button>
+                    <span
+                      role="tooltip"
+                      data-theme="dark"
+                      className="pointer-events-none absolute bottom-full left-0 z-10 mb-2 hidden w-64 rounded-lg bg-ink px-3 py-2 text-body-s text-fg group-focus-within:block group-hover:block"
+                    >
+                      {hint}
+                    </span>
+                  </span>
+                ) : null}
+              </span>
               {score === undefined ? (
                 <span className="font-normal text-muted">Not assessed</span>
               ) : (

@@ -1,4 +1,5 @@
 import { HeroSurface } from "@/components/home/hero/hero-surface";
+import { wordingSentence } from "@/lib/api/wording";
 
 const TITLE = "Blog";
 
@@ -9,7 +10,11 @@ const TYPE_WINDOW_MS = 650;
  * The dark panel and the typed title, the same size as the sample-report hero.
  * The compact header watches it.
  */
-export function BlogHero() {
+export async function BlogHero() {
+  const subtitle = await wordingSentence(
+    "site.articles.notes_on_the_visibility_grade_what",
+    "Guides for local business visibility",
+  );
   return (
     <HeroSurface
       aria-labelledby="blog-title"
@@ -38,7 +43,7 @@ export function BlogHero() {
               ))}
             </span>
           </h1>
-          <p className="faq-subtitle text-body-l text-muted">Notes on the Visibility Grade.</p>
+          <p className="faq-subtitle text-body-l text-muted">{subtitle}</p>
         </div>
       </div>
     </HeroSurface>

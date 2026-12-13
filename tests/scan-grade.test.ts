@@ -28,7 +28,10 @@ const scan = {
   },
   directoryCount: {
     ready: true,
-    text: { key: "site.scan.directory_count.other", params: { found: 14, total: 19, date: "2026-12-06T12:34:54.106Z" } },
+    text: {
+      key: "site.scan.directory_count.other",
+      params: { found: 14, total: 19, date: "2026-12-06T12:34:54.106Z" },
+    },
   },
   fixesShown: [
     {
@@ -86,20 +89,21 @@ describe("category prefill", () => {
 describe("ready grade", () => {
   it("keeps the measurements that arrived with the scan", () => {
     const view = gradeView(scan, {
-      "site.scan.directory_count.other": "We found your business on {found} of the {total} directories we check, in the 4 weeks to {date}.",
+      "site.scan.directory_count.other":
+        "We found your business on {found} of the {total} directories we check, in the 4 weeks to {date}.",
     });
 
     expect(view?.letter).toBe("D");
     expect(view?.score).toBe("43.3");
     expect(view?.fixes.map((item) => item.title)).toEqual([
-      "Hours and location visible on the site",
-      "Online booking or inquiry form available",
-      "Written testimonials present and attributed",
+      "Needs work: Hours and location visible on the site",
+      "Needs work: Online booking or inquiry form available",
+      "Needs work: Written testimonials present and attributed",
     ]);
     expect(view?.fixes[0]?.why).toBe("Your biggest finding");
     expect(view?.more.map((item) => item.title)).toEqual([
-      "Retargeting infrastructure in place",
-      "Structured data present and valid for the organization",
+      "Needs work: Retargeting infrastructure in place",
+      "Needs work: Structured data present and valid for the organization",
     ]);
     expect(view?.checks).toHaveLength(2);
     expect(view?.website.map((item) => item.label)).toEqual(["HTTPS", "Structured data"]);
@@ -110,5 +114,30 @@ describe("ready grade", () => {
     expect(view?.ai).toBeNull();
     expect(view?.directory).toContain("Dec 6, 2026");
     expect(view?.directory).not.toContain("T12:34:54");
+  });
+
+  it("shows the open line above the action heading", () => {
+    const view = gradeView(
+      {
+        ...scan,
+        fixesShown: [
+          {
+            title: "Mobile load time",
+            why: "easiest",
+            heading: {
+              en: "Ask for recent reviews",
+              open: { en: "Hours and location are missing from the site" },
+            },
+          },
+        ],
+        grade: { ...scan.grade, summary: {} },
+      },
+      {},
+    );
+
+    expect(view?.fixes[0]).toMatchObject({
+      open: "Hours and location are missing from the site",
+      title: "Ask for recent reviews",
+    });
   });
 });

@@ -31,7 +31,15 @@ export type GradeDraft = {
   notice: string | null;
 };
 
+export type ScanIntro = {
+  title: string;
+  lead: string;
+  stepsTitle: string;
+  steps: readonly string[];
+};
+
 export type GradePage = {
   draft: GradeDraft | null;
   unavailable: string;
+  intro: ScanIntro;
 };

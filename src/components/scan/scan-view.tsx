@@ -7,13 +7,6 @@ import { ScanForm } from "./scan-form";
 
 const REVEAL = { duration: 0.6, ease: [0, 0, 0.58, 1] as const };
 
-const STEPS = [
-  "We email you a link at once, so you can come back to your grade.",
-  "We measure your website against the free part of our standard. It usually takes about 15 minutes.",
-  "You get your letter grade, your biggest finding and your easiest win, by email and on the page.",
-  "Nothing is charged. If you want every finding with its exact fix, you can buy the full report afterwards.",
-] as const;
-
 /** The dark panel: the form on the left, the title and the four steps on the right. */
 export function ScanView({ page }: { page: GradePage }) {
   const reduceMotion = useReducedMotion();
@@ -37,17 +30,14 @@ export function ScanView({ page }: { page: GradePage }) {
             transition={rise(0)}
           >
             <h1 id="scan-title" className="font-display text-display-s text-fg lg:text-display-m">
-              Get your free Visibility Grade
+              {page.intro.title}
             </h1>
-            <p className="text-body-l text-muted">
-              We measure your website against the free part of our standard and email you the grade, usually within 15
-              minutes.
-            </p>
+            <p className="text-body-l text-muted">{page.intro.lead}</p>
           </motion.div>
           <div className="order-3 flex flex-col gap-5 pt-4 lg:mt-6 lg:w-122.75">
-            <p className="font-display text-title-l text-fg">What happens next</p>
+            <p className="font-display text-title-l text-fg">{page.intro.stepsTitle}</p>
             <ol className="flex flex-col gap-1 lg:gap-4">
-              {STEPS.map((step, index) => (
+              {page.intro.steps.map((step, index) => (
                 <motion.li
                   key={step}
                   className="flex items-center gap-4"

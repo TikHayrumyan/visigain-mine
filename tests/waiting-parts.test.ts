@@ -25,7 +25,7 @@ describe("waiting parts", () => {
     ]);
   });
 
-  it("shows the queue place and leaves the bar empty before measuring starts", () => {
+  it("starts the steps at once and hides the queue place", () => {
     const parts = waitingParts(
       scan({
         status: "unknown",
@@ -34,14 +34,13 @@ describe("waiting parts", () => {
       entries,
     );
     expect(parts.progress).toBe(0);
-    expect(parts.steps).toEqual([]);
-    expect(parts.queue).toBe("You're number 3 in line. Your scan should start by about Nov 26, 2026, 2:10 PM PT.");
+    expect(parts.queue).toBeNull();
+    expect(parts.steps.map((step) => step.state)).toEqual(["current", "upcoming", "upcoming"]);
   });
 
-  it("uses the start-by sentence when the scan has a start time and no place in line", () => {
+  it("hides the start-by sentence and still shows the steps", () => {
     const parts = waitingParts(scan({ status: "running", startsBy: "2026-11-26T22:10:00Z" }), entries);
-    expect(parts.queue).toBe(
-      "We have more scans than we can run today. Yours is in line and should start by Nov 26, 2026, 2:10 PM PT. We'll email your grade when it's ready.",
-    );
+    expect(parts.queue).toBeNull();
+    expect(parts.steps.map((step) => step.state)).toEqual(["current", "upcoming", "upcoming"]);
   });
 });

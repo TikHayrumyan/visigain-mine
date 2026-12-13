@@ -223,7 +223,9 @@ export function ScanForm({ variant = "hero", animate = false, search = PLACE_SEA
 
   const [mode, setMode] = useState<Mode>("business");
   const [value, setValue] = useState("");
-  const [picked, setPicked] = useState<{ placeId: string; name: string; session: string } | null>(null);
+  const [picked, setPicked] = useState<{ placeId: string; name: string; address: string; session: string } | null>(
+    null,
+  );
   const [scope, setScope] = useState<FocusScope>(null);
   const [dismissed, setDismissed] = useState(false);
   const [active, setActive] = useState(0);
@@ -261,7 +263,7 @@ export function ScanForm({ variant = "hero", animate = false, search = PLACE_SEA
     setActive(0);
     inputRef.current?.focus();
     setDismissed(true);
-    setPicked(session ? { placeId: business.placeId, name: business.name, session } : null);
+    setPicked(session ? { placeId: business.placeId, name: business.name, address: business.address, session } : null);
     places.renewSession();
   }
 
@@ -383,113 +385,123 @@ export function ScanForm({ variant = "hero", animate = false, search = PLACE_SEA
           setScope(null);
         }
       }}
-      className={`relative flex w-full flex-col gap-2.5 ${FORM[variant]}`}
+      className={`relative flex w-full flex-col ${FORM[variant]}`}
     >
-      <div
-        ref={fieldRef}
-        className="relative z-20"
-        onKeyDown={(event) => {
-          if (event.nativeEvent.isComposing || event.key !== "Escape" || !open) return;
+      <div className="relative">
+        <div
+          ref={fieldRef}
+          className="relative z-20"
+          onKeyDown={(event) => {
+            if (event.nativeEvent.isComposing || event.key !== "Escape" || !open) return;
 
-          event.preventDefault();
-          inputRef.current?.focus();
-          dismissPopup();
-        }}
-      >
-        <label
-          className={`flex items-center gap-3 rounded-pill border bg-surface px-5.5 lg:pr-50 ${FIELD[variant]} ${
-            fieldFocused ? "border-green" : "border-line-darken"
-          }`}
+            event.preventDefault();
+            inputRef.current?.focus();
+            dismissPopup();
+          }}
         >
-          <Image src="/icons/search.svg" alt="" width={20} height={20} />
-
-          <span className="sr-only">{isBusiness ? "Your business name" : "Your website"}</span>
-
-          <span className="relative min-w-0 flex-1">
-            <input
-              ref={inputRef}
-              name={mode}
-              type="text"
-              inputMode={isBusiness ? "text" : "url"}
-              autoComplete={isBusiness ? "off" : "url"}
-              autoCapitalize={isBusiness ? undefined : "none"}
-              spellCheck={isBusiness}
-              role={isBusiness ? "combobox" : undefined}
-              aria-autocomplete={isBusiness ? "list" : undefined}
-              aria-expanded={isBusiness ? open : undefined}
-              aria-controls={open ? listId : undefined}
-              aria-activedescendant={highlighted ? `${listId}-${activeIndex}` : undefined}
-              placeholder={demo.text ? "" : placeholder}
-              value={value}
-              onChange={(event) => {
-                const next = event.currentTarget.value;
-                event.currentTarget.setCustomValidity("");
-                setValue(next);
-                setDismissed(false);
-                setActive(0);
-                if (picked && !sameName(picked.name, next)) setPicked(null);
-              }}
-              onFocus={() => setDismissed(false)}
-              onKeyDown={onKeyDown}
-              className="block w-full min-w-0 border-none bg-transparent text-base text-fg caret-green outline-none placeholder:text-faint focus:border-none focus:ring-0 focus:ring-offset-0 focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:outline-none! lg:text-body-l"
-            />
-
-            {demo.text && (
-              <span
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 flex items-center overflow-hidden whitespace-nowrap bg-surface text-base text-fg lg:text-body-l"
-              >
-                {demo.text}
-              </span>
-            )}
-          </span>
-        </label>
-
-        {open && (
-          <div
-            onMouseDown={(event) => event.preventDefault()}
-            className="absolute top-full z-20 mt-2 w-full rounded-[20px] border border-line-darken bg-surface p-2 shadow-menu lg:rounded-panel-sm"
+          <label
+            className={`flex items-center gap-3 rounded-pill border bg-surface px-5.5 lg:pr-50 ${FIELD[variant]} ${
+              fieldFocused ? "border-green" : "border-line-darken"
+            }`}
           >
-            <ul id={listId} role="listbox" aria-label="Businesses">
-              {suggestions.map((business, index) => (
-                <li key={business.placeId} role="presentation">
-                  <Suggestion
-                    id={`${listId}-${index}`}
-                    business={business}
-                    selected={index === activeIndex}
-                    onSelect={() => chooseBusiness(business)}
-                    onHighlight={() => setActive(index)}
-                  />
-                </li>
-              ))}
-            </ul>
+            <Image src="/icons/search.svg" alt="" width={20} height={20} />
 
-            {suggestions.length === 0 && (
-              <span role="status" className="sr-only">
-                No matching businesses.
-              </span>
-            )}
+            <span className="sr-only">{isBusiness ? "Your business name" : "Your website"}</span>
 
-            <button
-              type="button"
-              onClick={switchToWebsite}
-              className="w-full px-3.5 pt-2.5 pb-1.5 text-left text-body-s text-faint hover:text-fg focus-visible:outline-2 focus-visible:outline-green"
+            <span className="relative min-w-0 flex-1">
+              <input
+                ref={inputRef}
+                name={mode}
+                type="text"
+                inputMode={isBusiness ? "text" : "url"}
+                autoComplete={isBusiness ? "off" : "url"}
+                autoCapitalize={isBusiness ? undefined : "none"}
+                spellCheck={isBusiness}
+                role={isBusiness ? "combobox" : undefined}
+                aria-autocomplete={isBusiness ? "list" : undefined}
+                aria-expanded={isBusiness ? open : undefined}
+                aria-controls={open ? listId : undefined}
+                aria-activedescendant={highlighted ? `${listId}-${activeIndex}` : undefined}
+                placeholder={demo.text ? "" : placeholder}
+                value={value}
+                onChange={(event) => {
+                  const next = event.currentTarget.value;
+                  event.currentTarget.setCustomValidity("");
+                  setValue(next);
+                  setDismissed(false);
+                  setActive(0);
+                  if (picked && !sameName(picked.name, next)) setPicked(null);
+                }}
+                onFocus={() => setDismissed(false)}
+                onKeyDown={onKeyDown}
+                className="block w-full min-w-0 border-none bg-transparent text-base text-fg caret-green outline-none placeholder:text-faint focus:border-none focus:ring-0 focus:ring-offset-0 focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:outline-none! lg:text-body-l"
+              />
+
+              {demo.text && (
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 flex items-center overflow-hidden whitespace-nowrap bg-surface text-base text-fg lg:text-body-l"
+                >
+                  {demo.text}
+                </span>
+              )}
+            </span>
+          </label>
+
+          {open && (
+            <div
+              onMouseDown={(event) => event.preventDefault()}
+              className="absolute top-full z-20 mt-2 w-full rounded-[20px] border border-line-darken bg-surface p-2 shadow-menu lg:rounded-panel-sm"
             >
-              Can’t find it? Enter your website instead
-            </button>
-          </div>
-        )}
+              <ul id={listId} role="listbox" aria-label="Businesses">
+                {suggestions.map((business, index) => (
+                  <li key={business.placeId} role="presentation">
+                    <Suggestion
+                      id={`${listId}-${index}`}
+                      business={business}
+                      selected={index === activeIndex}
+                      onSelect={() => chooseBusiness(business)}
+                      onHighlight={() => setActive(index)}
+                    />
+                  </li>
+                ))}
+              </ul>
+
+              {suggestions.length === 0 && (
+                <span role="status" className="sr-only">
+                  No matching businesses.
+                </span>
+              )}
+
+              {search.mapsAttribution ? (
+                <p className="px-3.5 pt-2 text-label-s text-muted">{search.mapsAttribution}</p>
+              ) : null}
+
+              <button
+                type="button"
+                onClick={switchToWebsite}
+                className="w-full px-3.5 pt-2.5 pb-1.5 text-left text-body-s text-faint hover:text-fg focus-visible:outline-2 focus-visible:outline-green"
+              >
+                Can’t find it? Enter your website instead
+              </button>
+            </div>
+          )}
+        </div>
+
+        <motion.button
+          type="submit"
+          onPointerDown={onPointerDown}
+          onClick={onClick}
+          className={`${PRIMARY_BUTTON} mt-2.5 h-13 w-full cursor-pointer px-6 lg:absolute lg:right-1.5 lg:bottom-1.5 lg:z-30 lg:mt-0 lg:h-12 lg:w-auto`}
+          style={{ scale: demoRunning ? demo.scale : 1 }}
+        >
+          {FREE_SCAN.label}
+        </motion.button>
       </div>
 
-      <motion.button
-        type="submit"
-        onPointerDown={onPointerDown}
-        onClick={onClick}
-        className={`${PRIMARY_BUTTON} h-13 w-full cursor-pointer px-6 lg:absolute lg:right-1.5 lg:bottom-1.5 lg:z-30 lg:h-12 lg:w-auto`}
-        style={{ scale: demoRunning ? demo.scale : 1 }}
-      >
-        {FREE_SCAN.label}
-      </motion.button>
+      {picked && sameName(picked.name, query) && picked.address ? (
+        <p className="px-5.5 pt-2 text-body-s text-muted">{picked.address}</p>
+      ) : null}
 
       {demoRunning && (
         <motion.span

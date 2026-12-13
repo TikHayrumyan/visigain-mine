@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { externalRel } from "@/lib/external-rel";
 import type { ReactNode } from "react";
 import Markdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -20,7 +21,7 @@ function MarkdownLink({ href, children }: { href?: string; children?: ReactNode 
   const external = /^https?:\/\//i.test(value) || value.startsWith("//");
 
   return (
-    <a href={value} className={className} {...(external ? { target: "_blank", rel: "noreferrer noopener" } : {})}>
+    <a href={value} className={className} {...(external ? { target: "_blank", rel: externalRel(value) } : {})}>
       {children}
     </a>
   );

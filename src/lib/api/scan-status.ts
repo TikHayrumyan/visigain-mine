@@ -119,7 +119,7 @@ function directoryLine(scan: Scan, entries: Record<string, string>): { text: str
 }
 
 function waitingMessage(scan: Scan, entries: Record<string, string>, failureDetail: string): string {
-  const waiting = wording(entries, "site.scan.waiting_for_a_free_measuring_slot", "Waiting for a free measuring slot…");
+  const waiting = wording(entries, "site.scan.waiting_for_a_free_measuring_slot", "Getting your check started…");
 
   if (scan.status === "failed") {
     if (!failureDetail) return wording(entries, "site.scan.we_couldn_t_grade_it", "We couldn't grade it.");
@@ -169,63 +169,30 @@ const PHASE_LABELS = [
   ["site.home_brand.ai_assistants", "AI assistants"],
 ] as const;
 
-function pacificTime(iso: string | null | undefined): string {
-  if (!iso) return "";
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return "";
-  const formatted = new Intl.DateTimeFormat("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-    timeZone: "America/Los_Angeles",
-  }).format(date);
-  return `${formatted} PT`;
-}
-
-/** Queue place, the three measuring steps, and how far the bar is through them. */
-export function waitingParts(scan: Scan, entries: Record<string, string>): Pick<ScanCard, "progress" | "steps" | "queue"> {
+/** The measuring steps, started at once, and how far the bar is through them. */
+export function waitingParts(
+  scan: Scan,
+  entries: Record<string, string>,
+): Pick<ScanCard, "progress" | "steps" | "queue"> {
   const phase = PHASES.indexOf(scan.phase as (typeof PHASES)[number]);
   const measuring = scan.status === "running" && phase >= 0;
-  const position = scan.queue?.position;
-  const when = pacificTime(scan.queue?.estimatedStartAt || scan.startsBy);
-  const queued = scan.status === "unknown" || scan.status === "running";
-  let queue: string | null = null;
-  if (queued && typeof position === "number" && position > 0) {
-    const template = wording(
-      entries,
-      "common.shared.you_re_number_in_line_your",
-      "You're number [N] in line. Your scan should start by about [time].",
-    );
-    const sentence = when ? template : (template.split(". ")[0] ?? template);
-    queue = fillSlots(sentence.endsWith(".") ? sentence : `${sentence}.`, { N: String(position), time: when });
-  } else if (queued && when && scan.startsBy) {
-    queue = wording(
-      entries,
-      "site.scan.we_have_more_scans_than_we",
-      "We have more scans than we can run today. Yours is in line and should start by [Oct 8, 2026, 9:15 PM PT]. We'll email your grade when it's ready.",
-    ).replace(/\[[^\]]+\]/, when);
-  }
+  const active = scan.status === "unknown" || scan.status === "running";
+  const current = measuring ? phase : 0;
 
   return {
     progress: measuring ? Math.round(((phase + 1) / PHASES.length) * 100) : 0,
-    steps: measuring
+    steps: active
       ? PHASE_LABELS.map(([key, fallback], index) => ({
           label: wording(entries, key, fallback),
-          state: index < phase ? "done" : index === phase ? "current" : "upcoming",
+          state: index < current ? "done" : index === current ? "current" : "upcoming",
         }))
       : [],
-    queue,
+    queue: null,
   };
 }
 
 export async function scanCard(token: string): Promise<ScanRead> {
-  const [loaded, site, common] = await Promise.all([
-    loadScan(token),
-    wordingEntries("site"),
-    wordingEntries("common"),
-  ]);
+  const [loaded, site, common] = await Promise.all([loadScan(token), wordingEntries("site"), wordingEntries("common")]);
   const entries = { ...site, ...common };
 
   if (loaded.status === "http") return { httpStatus: loaded.httpStatus, body: loaded.body };
@@ -245,9 +212,9 @@ export async function scanCard(token: string): Promise<ScanRead> {
     name,
     title: name
       ? fillTemplate(wording(entries, "site.scan.grading", "Grading {domain}"), { domain: name })
-      : wording(entries, "site.scan.waiting_for_a_free_measuring_slot", "Waiting for a free measuring slot…"),
+      : wording(entries, "site.scan.waiting_for_a_free_measuring_slot", "Getting your check started…"),
     message: readable
-      ? wording(entries, "site.scan.waiting_for_a_free_measuring_slot", "Waiting for a free measuring slot…")
+      ? wording(entries, "site.scan.waiting_for_a_free_measuring_slot", "Getting your check started…")
       : waitingMessage(scan, entries, failureDetail),
     ready: readable,
     polling: !STOPPED.has(scan.status),
@@ -292,7 +259,8 @@ function record(value: unknown): Record<string, unknown> | null {
 }
 
 function effortLabel(value: string): string {
-  if (value === "low" || value === "medium" || value === "high") return value.slice(0, 1).toUpperCase() + value.slice(1);
+  if (value === "low" || value === "medium" || value === "high")
+    return value.slice(0, 1).toUpperCase() + value.slice(1);
   return value;
 }
 
@@ -348,7 +316,7 @@ export function gradeView(scan: Scan, entries: Record<string, string>): LiveGrad
   const labels = gradeLabels(entries);
   const letter = grade.grade.letter;
   const score = grade.grade.score;
-  const shown = shownFixes(scan, labels);
+  const shown = shownFixes(scan, labels, entries);
   const shownTitles = new Set(shown.map((item) => item.title));
 
   return {
@@ -362,7 +330,7 @@ export function gradeView(scan: Scan, entries: Record<string, string>): LiveGrad
     note: wording(
       entries,
       "site.scan.measured_on_the_free_part_of",
-      "Measured on the free part of our standard only, so it can differ from a Full Report grade.",
+      "Your free grade covers part of our checks. The Full Report checks everything, so your full grade can be higher or lower.",
     ),
     categoryLine: category
       ? fillTemplate(wording(entries, "site.scan.category_category", "Category: {category}"), { category })
@@ -370,16 +338,19 @@ export function gradeView(scan: Scan, entries: Record<string, string>): LiveGrad
     letter,
     score: scoreLabel(score),
     average: readAverage(scan, score, entries),
-    areas: (grade.areas ?? []).map((area) => ({
-      name: area.name,
-      score: area.score ?? null,
-      label: area.score == null ? notMeasured : scoreLabel(area.score),
-    })),
+    areas: (grade.areas ?? []).map((area) => {
+      const score = typeof area.score === "number" && area.score > 0 ? area.score : null;
+      return {
+        name: area.name,
+        score,
+        label: score == null ? notMeasured : scoreLabel(score),
+      };
+    }),
     directory: directory.text,
     directoryReady: directory.ready,
     measured: grade.standard && measured ? `Visigain Standard ${grade.standard}, scanned ${measured}.` : null,
     fixes: shown,
-    more: readMore(scan).filter((item) => !shownTitles.has(item.title)),
+    more: readMore(scan, entries).filter((item) => !shownTitles.has(item.title)),
     checks: readChecks(scan),
     website: readFacts(scan.website, WEBSITE_LABEL),
     nap: readFacts(scan.napMatch, {
@@ -392,6 +363,7 @@ export function gradeView(scan: Scan, entries: Record<string, string>): LiveGrad
     profile: readProfile(scan.profileCompleteness, entries),
     map: readMap(scan.mapRank, entries),
     ai: readAi(scan.aiSample, entries),
+    forward: readForward(scan.forward, entries),
     competitor: readCompetitor(scan.competitor),
     lockedFixes: lockedLine(scan.lockedFixCount, entries),
     labels,
@@ -402,7 +374,11 @@ function gradeLabels(entries: Record<string, string>) {
   return {
     passed: wording(entries, "site.scan.passed", "Passed"),
     needsWork: wording(entries, "site.scan.needs_work", "Needs work"),
-    needsWorkLocked: wording(entries, "site.scan.needs_work_the_fix_is_in", "Needs work (the fix is in the Full Report)"),
+    needsWorkLocked: wording(
+      entries,
+      "site.scan.needs_work_the_fix_is_in",
+      "Needs work (the fix is in the Full Report)",
+    ),
     notMeasured: wording(entries, "site.scan.not_measured", "Not measured"),
     whatWeChecked: wording(entries, "site.scan.what_we_checked", "What we checked"),
     showAll: wording(entries, "site.scan.show_all_checks", "Show all checks"),
@@ -438,7 +414,9 @@ function readAverage(scan: Scan, score: number, entries: Record<string, string>)
   if (!value) return null;
   const averageScore = Number(value);
   const below = block.below === true;
-  const mark = Number.isNaN(averageScore) ? null : `${scoreLabel(Math.abs(score - averageScore))} ${below ? "below" : "above"}`;
+  const mark = Number.isNaN(averageScore)
+    ? null
+    : `${scoreLabel(Math.abs(score - averageScore))} ${below ? "below" : "above"}`;
   return {
     label: fillTemplate(
       wording(entries, key, key === "site.grade.average_label" ? "{city} {category} average" : ""),
@@ -450,21 +428,41 @@ function readAverage(scan: Scan, score: number, entries: Record<string, string>)
   };
 }
 
-function shownFixes(scan: Scan, labels: ReturnType<typeof gradeLabels>) {
+function actionHeading(
+  row: Record<string, unknown>,
+  entries: Record<string, string>,
+): { open: string; title: string } | null {
+  const heading = record(row.heading);
+  const en = text(heading?.en);
+  const open = text(record(heading?.open)?.en);
+  if (en && open) return { open, title: en };
+  if (en) return { open: "", title: en };
+  if (open) return { open: "", title: open };
+  const raw = text(row.title);
+  if (!raw) return null;
+  return {
+    open: "",
+    title: fillSlots(wording(entries, "site.scan.needs_work_6aa8", "Needs work: [check]"), { check: raw }),
+  };
+}
+
+function shownFixes(scan: Scan, labels: ReturnType<typeof gradeLabels>, entries: Record<string, string>) {
   const rows = Array.isArray(scan.fixesShown) ? scan.fixesShown : [];
   const fixes = rows.flatMap((item) => {
     const row = record(item);
-    const title = text(row?.title);
-    if (!title) return [];
+    if (!row) return [];
+    const heading = actionHeading(row, entries);
+    if (!heading) return [];
     return [
       {
-        title,
-        area: text(row?.area),
-        why: whyLabel(text(row?.why), labels),
-        fix: text(row?.fix),
+        open: heading.open,
+        title: heading.title,
+        area: text(row.area),
+        why: whyLabel(text(row.why), labels),
+        fix: text(row.fix),
         summary: "",
-        effort: effortLabel(text(row?.effort)),
-        diy: typeof row?.diy === "boolean" ? row.diy : null,
+        effort: effortLabel(text(row.effort)),
+        diy: typeof row.diy === "boolean" ? row.diy : null,
       },
     ];
   });
@@ -475,14 +473,16 @@ function shownFixes(scan: Scan, labels: ReturnType<typeof gradeLabels>) {
     ["easiest", "easyWin"],
   ] as const) {
     const row = record(summary?.[key]);
-    const title = text(row?.title);
-    if (!title || titles.has(title)) continue;
+    if (!row) continue;
+    const heading = actionHeading(row, entries);
+    if (!heading || titles.has(heading.title)) continue;
     fixes.push({
-      title,
+      open: heading.open,
+      title: heading.title,
       area: "",
       why: whyLabel(why === "biggest" ? "biggest" : "easiest", labels),
-      fix: text(row?.fix),
-      summary: text(row?.summary),
+      fix: text(row.fix),
+      summary: text(row.summary),
       effort: "",
       diy: null,
     });
@@ -490,18 +490,20 @@ function shownFixes(scan: Scan, labels: ReturnType<typeof gradeLabels>) {
   return fixes;
 }
 
-function readMore(scan: Scan) {
+function readMore(scan: Scan, entries: Record<string, string>) {
   const summary = record(record(scan.grade)?.summary);
   const rows = Array.isArray(summary?.more) ? summary.more : [];
   return rows.flatMap((item) => {
     const row = record(item);
-    const title = text(row?.title);
-    if (!title) return [];
+    if (!row) return [];
+    const heading = actionHeading(row, entries);
+    if (!heading) return [];
     return [
       {
-        title,
-        effort: effortLabel(text(row?.effort)),
-        diy: typeof row?.diy === "boolean" ? row.diy : null,
+        open: heading.open,
+        title: heading.title,
+        effort: effortLabel(text(row.effort)),
+        diy: typeof row.diy === "boolean" ? row.diy : null,
       },
     ];
   });
@@ -579,32 +581,61 @@ function readMap(value: unknown, entries: Record<string, string>) {
 }
 
 function readAi(value: unknown, entries: Record<string, string>) {
-  if (typeof value === "string" && value.trim()) return { body: value.trim() };
+  if (typeof value === "string" && value.trim()) {
+    return { lines: [value.trim()], namedInsteadLabel: null, namedInstead: [] };
+  }
+
   const row = record(value);
   if (!row) return null;
-  const assistant =
-    text(row.assistant) ||
-    (Array.isArray(row.assistants) ? row.assistants.map((item) => text(item)).filter(Boolean).join(", ") : text(row.assistants));
-  const named = typeof row.named === "boolean" ? row.named : null;
-  const parts = [
-    assistant && named !== null
-      ? fillSlots(
-          wording(entries, named ? "site.scan.named_you" : "site.scan.did_not_name_you", named ? "[assistant] named you." : "[assistant] did not name you."),
-          { assistant },
-        )
-      : "",
-    text(row.question) || text(row.date)
-      ? fillSlots(wording(entries, "site.scan.we_asked_on", "We asked “[question]” on [date]."), {
-          question: text(row.question),
-          date: shownParam(text(row.date)),
-        })
-      : "",
-    text(row.answer) || text(row.text),
-  ].filter(Boolean);
-  const instead = Array.isArray(row.namedInstead) ? row.namedInstead.map((item) => text(item)).filter(Boolean) : [];
-  if (instead.length) parts.push(`${wording(entries, "site.scan.named_instead", "Named instead:")} ${instead.join(", ")}`);
-  const body = parts.join(" ");
-  return body ? { body } : null;
+
+  const assistants = Array.isArray(row.assistants) ? row.assistants : [];
+  const lines = assistants.flatMap((item) => {
+    const entry = record(item);
+    const label = text(entry?.label) || text(item);
+    if (!label || typeof entry?.named !== "boolean") return [];
+
+    return [
+      fillSlots(
+        wording(
+          entries,
+          entry.named ? "site.scan.named_you" : "site.scan.did_not_name_you",
+          entry.named ? "[assistant] named you." : "[assistant] did not name you.",
+        ),
+        { assistant: label },
+      ),
+    ];
+  });
+  const question = text(row.question);
+  if (question) lines.unshift(question);
+  const answer = text(row.answer) || text(row.text);
+  if (answer) lines.push(answer);
+
+  const namedInstead = Array.isArray(row.namedInstead)
+    ? row.namedInstead.map((item) => text(item)).filter(Boolean)
+    : [];
+
+  if (lines.length === 0 && namedInstead.length === 0) return null;
+
+  return {
+    lines,
+    namedInsteadLabel: namedInstead.length ? wording(entries, "site.scan.named_instead", "Named instead:") : null,
+    namedInstead,
+  };
+}
+
+function readForward(value: unknown, entries: Record<string, string>) {
+  const row = record(value);
+  const mailto = text(row?.mailto);
+  const labelKey = text(row?.label);
+  if (!row || !mailto || !labelKey) return null;
+
+  const label = wording(entries, labelKey, "");
+  if (!label) return null;
+
+  const helperKey = text(row.helper);
+  const helper = helperKey ? wording(entries, helperKey, "") : "";
+
+  return { label, helper: helper || null, mailto };
 }
 
 function readCompetitor(value: unknown) {
@@ -618,9 +649,18 @@ function readCompetitor(value: unknown) {
 
 function lockedLine(value: unknown, entries: Record<string, string>): string | null {
   if (typeof value !== "number" || value < 1) return null;
-  if (value === 1) return wording(entries, "site.scan.1_more_fix_with_its_evidence", "1 more fix, with its evidence, in the Full Report");
+  if (value === 1)
+    return wording(
+      entries,
+      "site.scan.1_more_fix_with_its_evidence",
+      "1 more fix, with its evidence, in the Full Report",
+    );
   return fillSlots(
-    wording(entries, "site.scan.more_fixes_in_order_with_evidence", "[n] more fixes, in order, with evidence, in the Full Report"),
+    wording(
+      entries,
+      "site.scan.more_fixes_in_order_with_evidence",
+      "[n] more fixes, in order, with evidence, in the Full Report",
+    ),
     { n: String(value) },
   );
 }

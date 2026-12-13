@@ -2,12 +2,22 @@
 
 import Link from "next/link";
 import { useActionState, useId, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { storedVisit } from "@/components/layout/visit-memory";
 import { useFormStatus } from "react-dom";
 import { TurnstileField, useTurnstileGate, type TurnstileHandle } from "@/components/security/turnstile";
 import { PRIMARY_BUTTON } from "@/components/ui/button-styles";
 import { LEGAL_LINKS } from "@/config/navigation";
-import type { GradeDraft } from "@/lib/api/grade-draft";
-import { addressSelectionSchema, gradeCopy, type PlaceSuggestion } from "@/lib/api/places";
+import { usePlaceSearch } from "@/components/home/hero/use-place-search";
+import type { GradeDraft, SelectedPlace } from "@/lib/api/grade-draft";
+import {
+  addressSelectionSchema,
+  categoryPrefill,
+  gradeCopy,
+  placeSelectionSchema,
+  selectedWebsite,
+  type PlaceSelection,
+  type PlaceSuggestion,
+} from "@/lib/api/places";
 import {
   gradeIssues,
   gradeValues,
@@ -38,6 +48,9 @@ function inputClass(invalid: boolean): string {
 export function ScanForm({ draft }: { draft: GradeDraft }) {
   const [state, action] = useActionState(requestGrade, initialGradeState);
   const [overrides, setOverrides] = useState<{ answer: GradeState; fields: FieldOverrides } | null>(null);
+  const [place, setPlace] = useState<SelectedPlace | null>(draft.place);
+  const [categoryValue, setCategoryValue] = useState(draft.category);
+  const [categoryHints, setCategoryHints] = useState<readonly string[]>(draft.suggestions);
   const [name, setName] = useState(draft.place?.name || draft.name);
   const [address, setAddress] = useState(draft.place?.address ?? "");
   const [website, setWebsite] = useState(draft.place?.website || draft.website);
@@ -48,7 +61,7 @@ export function ScanForm({ draft }: { draft: GradeDraft }) {
   const [region, setRegion] = useState(draft.defaultState);
   const [locationOpen, setLocationOpen] = useState(false);
   const [addressPending, setAddressPending] = useState(false);
-  const showLocation = !draft.place && (!draft.addressSearch || state.needsLocation || locationOpen);
+  const showLocation = !place && (!draft.addressSearch || state.needsLocation || locationOpen);
   const widget = useRef<TurnstileHandle>(null);
   const gate = useTurnstileGate(state, state.status !== "idle", widget);
   const captcha = draft.bot !== null;
@@ -71,6 +84,19 @@ export function ScanForm({ draft }: { draft: GradeDraft }) {
     }
 
     const form = event.currentTarget;
+    const visit = storedVisit();
+    const write = (field: string, value: string) => {
+      const input = form.elements.namedItem(field);
+      if (input instanceof HTMLInputElement) input.value = value;
+    };
+    write("landing", visit?.landing ?? "");
+    write("seen", visit?.seen ?? "");
+    write("ref", visit?.ref ?? "");
+    write("utmSource", visit?.source ?? "");
+    write("utmMedium", visit?.medium ?? "");
+    write("utmCampaign", visit?.campaign ?? "");
+    write("utmTerm", visit?.term ?? "");
+    write("utmContent", visit?.content ?? "");
     const values = gradeValues(new FormData(form));
     const errors = gradeIssues(values, draft.categories, draft.states, showLocation);
 
@@ -102,9 +128,9 @@ export function ScanForm({ draft }: { draft: GradeDraft }) {
     >
       <h2 className="font-display text-title-s text-fg">{draft.copy.detailsTitle}</h2>
       {draft.notice ? <p className="text-body-s text-grade-f">{draft.notice}</p> : null}
-      <input type="hidden" name="mode" value={draft.place ? "place" : "fallback"} />
-      <input type="hidden" name="placeId" value={draft.place?.placeId ?? ""} />
-      <input type="hidden" name="selection" value={draft.place?.selection ?? ""} />
+      <input type="hidden" name="mode" value={place ? "place" : "fallback"} />
+      <input type="hidden" name="placeId" value={place?.placeId ?? ""} />
+      <input type="hidden" name="selection" value={place?.selection ?? ""} />
       <input type="hidden" name="started" value={state.stamp ?? draft.stamp} />
       <input
         type="text"
@@ -115,6 +141,14 @@ export function ScanForm({ draft }: { draft: GradeDraft }) {
         defaultValue=""
         className="sr-only"
       />
+      <input type="hidden" name="landing" defaultValue="" />
+      <input type="hidden" name="seen" defaultValue="" />
+      <input type="hidden" name="ref" defaultValue="" />
+      <input type="hidden" name="utmSource" defaultValue="" />
+      <input type="hidden" name="utmMedium" defaultValue="" />
+      <input type="hidden" name="utmCampaign" defaultValue="" />
+      <input type="hidden" name="utmTerm" defaultValue="" />
+      <input type="hidden" name="utmContent" defaultValue="" />
       {!showLocation ? (
         <>
           <input type="hidden" name="city" value={city} />
@@ -122,21 +156,55 @@ export function ScanForm({ draft }: { draft: GradeDraft }) {
         </>
       ) : null}
 
-      <Field
-        id="scan-name"
-        name="name"
-        label={draft.copy.fieldName}
-        placeholder="Sunrise Dental"
-        error={shown("name")}
-        value={name}
-        autoComplete="organization"
-        onChange={(value) => {
-          setName(value);
-          clearError("name");
-        }}
-      />
+      {draft.search.available ? (
+        <NameField
+          label={draft.copy.fieldName}
+          error={shown("name")}
+          value={name}
+          settings={draft.search}
+          onType={(value) => {
+            setName(value);
+            if (place && value !== place.name) setPlace(null);
+            clearError("name");
+          }}
+          onPick={(selected) => {
+            const next: SelectedPlace = {
+              placeId: selected.placeId,
+              selection: selected.selection,
+              name: selected.name,
+              address: selected.address,
+              website: selectedWebsite(selected),
+              websiteOptional: !selected.website,
+            };
+            const choice = categoryPrefill(selected.categorySuggestions, draft.categories);
+            setPlace(next);
+            setName(selected.name);
+            setAddress(selected.address);
+            setWebsite(next.website);
+            setCategoryValue(choice.exact);
+            setCategoryHints(choice.suggested);
+            setLocationOpen(false);
+            setCity("");
+            clearError("name", "address", "website", "category", "city", "state");
+          }}
+        />
+      ) : (
+        <Field
+          id="scan-name"
+          name="name"
+          label={draft.copy.fieldName}
+          placeholder="Sunrise Dental"
+          error={shown("name")}
+          value={name}
+          autoComplete="organization"
+          onChange={(value) => {
+            setName(value);
+            clearError("name");
+          }}
+        />
+      )}
 
-      {draft.place ? (
+      {place ? (
         <Field
           id="scan-address"
           name="address"
@@ -203,11 +271,12 @@ export function ScanForm({ draft }: { draft: GradeDraft }) {
       ) : null}
 
       <CategoryField
+        key={`${categoryValue}|${categoryHints.join("|")}`}
         categories={draft.categories}
         label={draft.copy.fieldCategory}
         hint={draft.copy.categoryTitle}
-        initial={draft.category}
-        suggestions={draft.suggestions}
+        initial={categoryValue}
+        suggestions={categoryHints}
         error={shown("category")}
         onChange={() => clearError("category")}
       />
@@ -220,7 +289,7 @@ export function ScanForm({ draft }: { draft: GradeDraft }) {
         error={shown("website")}
         value={website}
         autoComplete="url"
-        note={draft.place?.websiteOptional ? draft.copy.noWebsite : undefined}
+        note={place?.websiteOptional ? draft.copy.noWebsite : undefined}
         onChange={(value) => {
           setWebsite(value);
           clearError("website");
@@ -320,6 +389,161 @@ function ConsentText({ sentence }: { sentence: string }) {
         "Privacy Policy"
       )}
     </span>
+  );
+}
+
+function NameField({
+  label,
+  value,
+  error,
+  settings,
+  onType,
+  onPick,
+}: {
+  label: string;
+  value: string;
+  error?: string;
+  settings: GradeDraft["search"];
+  onType: (value: string) => void;
+  onPick: (place: PlaceSelection) => void;
+}) {
+  const listId = useId();
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(0);
+  const search = usePlaceSearch(value, open, settings);
+  const flight = useRef<AbortController | null>(null);
+  const request = useRef(0);
+  const suggestions = search.suggestions;
+  const listOpen = open && suggestions.length > 0;
+  const activeIndex = listOpen ? Math.min(active, suggestions.length - 1) : -1;
+  const activeId = activeIndex >= 0 ? `${listId}-${activeIndex}` : undefined;
+
+  function cancel(): void {
+    request.current += 1;
+    flight.current?.abort();
+  }
+
+  async function choose(suggestion: PlaceSuggestion): Promise<void> {
+    const sessionToken = search.currentSession();
+    flight.current?.abort();
+    const controller = new AbortController();
+    flight.current = controller;
+    const id = ++request.current;
+    onType(suggestion.name);
+    setOpen(false);
+    if (!sessionToken) return;
+
+    try {
+      const response = await fetch("/api/v1/places/select", {
+        method: "POST",
+        headers: { accept: "application/json", "content-type": "application/json" },
+        body: JSON.stringify({ placeId: suggestion.placeId, sessionToken }),
+        signal: controller.signal,
+      });
+      if (id !== request.current) return;
+      search.renewSession();
+      if (!response.ok) return;
+      const parsed = placeSelectionSchema.safeParse(await response.json());
+      if (id !== request.current || !parsed.success) return;
+      onPick(parsed.data);
+    } catch (caught) {
+      if (caught instanceof DOMException && caught.name === "AbortError") return;
+    }
+  }
+
+  function onKeyDown(event: KeyboardEvent<HTMLInputElement>): void {
+    if (event.nativeEvent.isComposing) return;
+
+    if (event.key === "Escape" && open) {
+      event.preventDefault();
+      setOpen(false);
+      return;
+    }
+
+    if (!listOpen) return;
+
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      setActive(Math.min(activeIndex + 1, suggestions.length - 1));
+      return;
+    }
+
+    if (event.key === "ArrowUp") {
+      event.preventDefault();
+      setActive(Math.max(activeIndex - 1, 0));
+      return;
+    }
+
+    if (event.key === "Enter" && activeIndex >= 0) {
+      const suggestion = suggestions[activeIndex];
+      if (!suggestion) return;
+      event.preventDefault();
+      void choose(suggestion);
+    }
+  }
+
+  return (
+    <div className="relative flex flex-col gap-1.5">
+      <label htmlFor="scan-name" className="text-label-m text-fg">
+        {label}
+      </label>
+      <input
+        id="scan-name"
+        name="name"
+        value={value}
+        role="combobox"
+        aria-expanded={listOpen}
+        aria-controls={listId}
+        aria-activedescendant={activeId}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? "scan-name-error" : undefined}
+        aria-autocomplete="list"
+        placeholder="Sunrise Dental"
+        autoComplete="off"
+        onFocus={() => setOpen(true)}
+        onBlur={() => setOpen(false)}
+        onKeyDown={onKeyDown}
+        onChange={(event) => {
+          cancel();
+          onType(event.target.value);
+          setOpen(true);
+          setActive(0);
+        }}
+        className={inputClass(Boolean(error))}
+      />
+      {listOpen ? (
+        <ul
+          id={listId}
+          role="listbox"
+          className="absolute top-full z-20 mt-1 max-h-60 w-full overflow-auto rounded-xl border border-line bg-surface py-1 shadow-(--shadow-planCard)"
+        >
+          {suggestions.map((item, index) => (
+            <li key={item.placeId}>
+              <button
+                id={`${listId}-${index}`}
+                type="button"
+                role="option"
+                aria-selected={index === activeIndex}
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => void choose(item)}
+                className="flex w-full cursor-pointer flex-col px-4 py-2 text-left hover:bg-surface-subtle"
+              >
+                <span className="text-body-m text-fg">{item.name}</span>
+                <span className="text-label-s text-muted">{item.address}</span>
+              </button>
+            </li>
+          ))}
+          {settings.mapsAttribution ? (
+            <li className="px-4 pt-2 pb-1 text-label-s text-muted">{settings.mapsAttribution}</li>
+          ) : null}
+        </ul>
+      ) : null}
+      {error ? (
+        <p id="scan-name-error" className="text-body-s text-grade-f">
+          {error}
+        </p>
+      ) : null}
+    </div>
   );
 }
 
@@ -489,6 +713,9 @@ function AddressField({
               </button>
             </li>
           ))}
+          {settings.mapsAttribution ? (
+            <li className="px-4 pt-2 pb-1 text-label-s text-muted">{settings.mapsAttribution}</li>
+          ) : null}
         </ul>
       ) : null}
       {error ? (
@@ -792,4 +1019,3 @@ function Field({
     </div>
   );
 }
-

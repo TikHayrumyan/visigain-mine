@@ -5,6 +5,8 @@ interface AreaScore {
   /** Out of 100; none when the area was not assessed. */
   score?: number;
   bar?: string;
+  /** The result page's own label, when this card shows that grade. */
+  label?: string;
 }
 
 const AREAS: AreaScore[] = [
@@ -16,7 +18,13 @@ const AREAS: AreaScore[] = [
 ];
 
 /** The sample "By area" card that floats over the dashboard's right edge (wide screens only). */
-export function AreaScoresCard({ className = "" }: { className?: string }) {
+export function AreaScoresCard({
+  className = "",
+  areas = AREAS,
+}: {
+  className?: string;
+  areas?: readonly AreaScore[];
+}) {
   return (
     <div
       className={`flex w-100 flex-col rounded-card-lg border border-line bg-surface p-7 text-fg shadow-card ${className}`}
@@ -26,18 +34,22 @@ export function AreaScoresCard({ className = "" }: { className?: string }) {
         <p className="text-body-m text-muted">Your score in each area, out of 100</p>
       </div>
       <ul className="flex flex-col gap-5 pt-6">
-        {AREAS.map(({ name, score, bar }) => (
+        {areas.map(({ name, score, bar, label }) => (
           <li key={name} className="flex flex-col gap-2">
             <div className="flex justify-between gap-2 text-label-m">
               <span>{name}</span>
-              {score === undefined ? (
+              {label ? (
+                <span className={score === undefined ? "font-normal text-muted" : ""}>{label}</span>
+              ) : score === undefined ? (
                 <span className="font-normal text-muted">Not assessed</span>
               ) : (
                 <span>{score}</span>
               )}
             </div>
             <div className={`h-3 overflow-hidden rounded-pill ${styles.track}`}>
-              {score !== undefined && <div className={`h-full rounded-pill ${bar}`} style={{ width: `${score}%` }} />}
+              {score !== undefined && score > 0 && (
+                <div className={`h-full rounded-pill ${bar}`} style={{ width: `${score}%` }} />
+              )}
             </div>
           </li>
         ))}

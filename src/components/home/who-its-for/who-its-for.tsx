@@ -32,7 +32,7 @@ export function WhoItsFor({ content }: { content: WhoItsForContent }) {
           id="who-its-for-groups"
           className="scrollbar-none flex gap-3 overflow-x-auto overflow-y-hidden px-5 lg:mx-auto lg:w-full lg:max-w-360 lg:gap-5 lg:overflow-visible lg:px-30"
         >
-          {BUSINESS_GROUPS.map((group, index) => (
+          {(content.groups ?? BUSINESS_GROUPS).map((group, index) => (
             <motion.article
               key={group.name}
               className="relative h-90 w-65 shrink-0 overflow-hidden rounded-card lg:h-100 lg:w-auto lg:flex-1"
@@ -51,12 +51,12 @@ export function WhoItsFor({ content }: { content: WhoItsForContent }) {
                 sizes="(min-width: 64rem) 285px, 260px"
                 className="absolute inset-0 h-full w-full object-cover"
               />
-              <div className="absolute inset-x-3 bottom-3 flex flex-col gap-1 rounded-card bg-surface px-4 py-3.5">
-                <div className="flex items-center justify-between gap-2">
-                  <p className="font-display text-title-s text-fg">{group.name}</p>
+              <div className="absolute inset-x-3 bottom-3 flex   justify-start h-24 flex-col gap-1 overflow-hidden rounded-card bg-surface px-4 py-3.5">
+                <div className="flex  items-start justify-between gap-2">
+                  <p className="line-clamp-2 min-w-0 font-display text-title-s text-fg">{group.name}</p>
                   <p className="shrink-0 text-body-l text-muted">{group.count}</p>
                 </div>
-                <p className="text-body-s text-muted">{group.examples}</p>
+                <p className="line-clamp-2 text-body-s text-muted">{group.examples}</p>
               </div>
             </motion.article>
           ))}

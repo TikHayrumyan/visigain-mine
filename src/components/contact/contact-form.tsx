@@ -139,7 +139,6 @@ export function ContactForm({ siteKey, action }: { siteKey: string | null; actio
           name="email"
           label="Your email"
           error={shown("email")}
-          hint="We reply here."
           value={email}
           placeholder="you@yourbusiness.com"
           type="email"

@@ -8,22 +8,44 @@ import { ExpiredLinkView } from "@/components/scan/expired-link-view";
 import { scanCardSchema, type ScanCard } from "@/lib/api/scan-card";
 
 /** Step 2. A token polls the grade. A missing grade shows the expired-link sentence. */
-export function Waiting({ expiredMessage, expiredLabel }: { expiredMessage: string; expiredLabel: string }) {
+export function Waiting({
+  expiredMessage,
+  expiredLabel,
+  aside,
+  updates,
+}: {
+  expiredMessage: string;
+  expiredLabel: string;
+  aside: string;
+  updates: string;
+}) {
   const token = useSearchParams().get("token");
 
   if (!token) return <ExpiredLinkView message={expiredMessage} label={expiredLabel} />;
 
-  return <LiveWaiting token={token} expiredMessage={expiredMessage} expiredLabel={expiredLabel} />;
+  return (
+    <LiveWaiting
+      token={token}
+      expiredMessage={expiredMessage}
+      expiredLabel={expiredLabel}
+      aside={aside}
+      updates={updates}
+    />
+  );
 }
 
 function LiveWaiting({
   token,
   expiredMessage,
   expiredLabel,
+  aside,
+  updates,
 }: {
   token: string;
   expiredMessage: string;
   expiredLabel: string;
+  aside: string;
+  updates: string;
 }) {
   const router = useRouter();
   const [card, setCard] = useState<ScanCard | null>(null);
@@ -67,11 +89,12 @@ function LiveWaiting({
 
   return (
     <WaitingLayout
-      title={card?.title ?? "Waiting for a free measuring slot…"}
-      message={card?.message ?? "Waiting for a free measuring slot…"}
+      title={card?.title ?? "Getting your check started…"}
+      message={card?.message ?? "Getting your check started…"}
       progress={card?.progress ?? 0}
       steps={card?.steps ?? []}
-      queue={card?.queue ?? null}
+      aside={aside}
+      updates={updates}
       onRefresh={() => void read()}
     />
   );
@@ -82,14 +105,16 @@ function WaitingLayout({
   message,
   progress,
   steps,
-  queue,
+  aside,
+  updates,
   onRefresh,
 }: {
   title: string;
   message: string;
   progress: number;
   steps: ScanCard["steps"];
-  queue: string | null;
+  aside: string;
+  updates: string;
   onRefresh: () => void;
 }) {
   return (
@@ -107,9 +132,7 @@ function WaitingLayout({
             <h1 id="waiting-title" className="font-display text-display-s text-fg lg:text-display-m">
               {title}
             </h1>
-            <p className="text-body-l text-muted">
-              This usually takes 5 to 15 minutes. You can close this page; we’ll email you.
-            </p>
+            <p className="text-body-l text-muted">{aside}</p>
           </div>
         </div>
       </HeroSurface>
@@ -122,7 +145,6 @@ function WaitingLayout({
             />
             {message}
           </p>
-          {queue ? <p className="text-body-m text-fg">{queue}</p> : null}
           {steps.length > 0 ? (
             <ol className="flex flex-col gap-3">
               {steps.map((step) => (
@@ -143,7 +165,7 @@ function WaitingLayout({
             />
           </div>
           <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-            <p className="text-body-m text-muted">This page updates by itself while we grade.</p>
+            <p className="text-body-m text-muted">{updates}</p>
             <button
               type="button"
               onClick={onRefresh}

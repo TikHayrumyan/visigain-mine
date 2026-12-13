@@ -10,6 +10,7 @@ export const PLACE_SEARCH_DEFAULTS = {
   maxChars: 120,
   debounceMs: 300,
   maxSuggestions: 5,
+  mapsAttribution: null,
 } as const;
 
 export const placeSearchSettingsSchema = z.object({
@@ -18,9 +19,13 @@ export const placeSearchSettingsSchema = z.object({
   maxChars: z.number().int().positive(),
   debounceMs: z.number().int().nonnegative(),
   maxSuggestions: z.number().int().positive(),
+  attribution: z.string().optional(),
 });
 
-export type PlaceSearchSettings = z.infer<typeof placeSearchSettingsSchema>;
+export type PlaceSearchSettings = z.infer<typeof placeSearchSettingsSchema> & {
+  /** The "Google Maps" line under the list. Null unless the form's attribution is google_maps. */
+  mapsAttribution: string | null;
+};
 
 /** The form answer is large. Only the search settings are kept. */
 export const placesFormSchema = z

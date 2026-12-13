@@ -9,7 +9,9 @@ const CHIP = "inline-flex h-6.5 items-center rounded-full px-2.5 text-label-s wh
 /** The rest of a ready grade: fixes, checks, and the measurements that arrived with it. */
 export function ResultDetails({ grade }: { grade: LiveGrade }) {
   const { labels } = grade;
-  const facts = [grade.website.length > 0, grade.nap.length > 0, grade.speed, grade.crawlers, grade.profile].some(Boolean);
+  const facts = [grade.website.length > 0, grade.nap.length > 0, grade.speed, grade.crawlers, grade.profile].some(
+    Boolean,
+  );
 
   return (
     <>
@@ -59,7 +61,31 @@ export function ResultDetails({ grade }: { grade: LiveGrade }) {
       {grade.ai ? (
         <article className="rounded-card-lg bg-surface p-5 lg:p-7">
           <h2 className="font-display text-headline-s text-fg">{labels.ai}</h2>
-          <p className="pt-3 text-body-m text-fg">{grade.ai.body}</p>
+          {grade.ai.lines.map((line) => (
+            <p key={line} className="pt-3 text-body-m text-fg">
+              {line}
+            </p>
+          ))}
+          {grade.ai.namedInstead.length > 0 ? (
+            <div className="pt-4">
+              {grade.ai.namedInsteadLabel ? <p className="text-label-m text-fg">{grade.ai.namedInsteadLabel}</p> : null}
+              <ul className="flex flex-col pt-2">
+                {grade.ai.namedInstead.map((name) => (
+                  <li key={name} className="border-b border-line py-3 text-body-m text-fg last:border-b-0">
+                    {name}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+        </article>
+      ) : null}
+      {grade.forward ? (
+        <article className="rounded-card-lg bg-surface p-5 lg:p-7">
+          <a href={grade.forward.mailto} className="text-label-l text-fg underline underline-offset-2">
+            {grade.forward.label}
+          </a>
+          {grade.forward.helper ? <p className="pt-2 text-body-m text-muted">{grade.forward.helper}</p> : null}
         </article>
       ) : null}
       {grade.competitor ? (
@@ -89,10 +115,13 @@ function Fixes({ grade }: { grade: LiveGrade }) {
     <article className="rounded-card-lg bg-surface p-5 lg:p-7">
       <h2 className="font-display text-headline-s text-fg">{grade.labels.yourFirstFixes}</h2>
       <ul className="flex flex-col gap-4 pt-5">
-        {grade.fixes.map((item) => (
+        {grade.fixes.map((item, index) => (
           <li key={item.title} className="flex flex-col items-center gap-3 lg:flex-row lg:items-stretch">
             <div className="flex w-full min-w-0 flex-1 flex-col gap-2 rounded-[20px] border border-line bg-surface p-4 lg:p-5">
-              {item.why ? <p className="text-label-s text-muted">{item.why}</p> : null}
+              {item.why && grade.fixes.findIndex((row) => row.why === item.why) === index ? (
+                <p className="text-label-s text-muted">{item.why}</p>
+              ) : null}
+              {item.open ? <p className="text-body-s text-muted">{item.open}</p> : null}
               <p className="text-label-l text-fg">{item.title}</p>
               {item.summary ? <p className="text-body-m text-fg">{item.summary}</p> : null}
               {item.area ? <p className="text-body-s text-muted">{item.area}</p> : null}
@@ -108,9 +137,7 @@ function Fixes({ grade }: { grade: LiveGrade }) {
                   <div className="flex flex-wrap items-center gap-3 pt-1">
                     {item.effort ? <span className="text-body-m text-fg">{item.effort}</span> : null}
                     {item.diy === null ? null : (
-                      <span
-                        className={`${CHIP} bg-surface ${item.diy ? "text-ok" : "text-muted"}`}
-                      >
+                      <span className={`${CHIP} bg-surface ${item.diy ? "text-ok" : "text-muted"}`}>
                         {item.diy ? grade.labels.yes : grade.labels.needsHelp}
                       </span>
                     )}
@@ -134,8 +161,14 @@ function More({ grade }: { grade: LiveGrade }) {
       </div>
       <ul className="pt-2">
         {grade.more.map((item) => (
-          <li key={item.title} className="flex flex-col gap-2 border-b border-line py-3.5 last:border-b-0 lg:flex-row lg:items-center lg:justify-between">
-            <p className="text-label-m text-fg">{item.title}</p>
+          <li
+            key={item.title}
+            className="flex flex-col gap-2 border-b border-line py-3.5 last:border-b-0 lg:flex-row lg:items-center lg:justify-between"
+          >
+            <div className="min-w-0">
+              {item.open ? <p className="text-body-s text-muted">{item.open}</p> : null}
+              <p className="text-label-m text-fg">{item.title}</p>
+            </div>
             <div className="flex items-center gap-4">
               {item.effort ? <span className="text-body-m text-fg">{item.effort}</span> : null}
               {item.diy === null ? null : (
@@ -155,31 +188,20 @@ function Checks({ items, labels }: { items: readonly GradeCheck[]; labels: Grade
   const [open, setOpen] = useState(false);
   const fails = items.filter((item) => item.state === "fail");
   const visible = open || fails.length === 0 ? items : fails;
-  const pass = items.filter((item) => item.state === "pass").length;
-  const work = fails.length;
-  const missed = items.filter((item) => item.state === "not_measured").length;
 
   return (
     <article className="rounded-card-lg bg-surface p-5 lg:p-7">
       <h2 className="font-display text-headline-s text-fg">{labels.whatWeChecked}</h2>
-      <div className="flex flex-wrap gap-2 pt-4">
-        <span className={`${CHIP} bg-chip-ok text-ok`}>
-          {labels.passed} {pass}
-        </span>
-        <span className={`${CHIP} bg-chip-warn text-chip-warn-text`}>
-          {labels.needsWork} {work}
-        </span>
-        <span className={`${CHIP} bg-chip-neutral text-muted`}>
-          {labels.notMeasured} {missed}
-        </span>
-      </div>
       <div className="pt-2">
         {groupChecks(visible).map((group) => (
           <section key={group.area}>
             <h3 className="pt-5 text-label-m text-muted">{group.area}</h3>
             <ul>
               {group.items.map((item) => (
-                <li key={`${group.area}-${item.title}`} className="flex items-start justify-between gap-4 border-b border-line py-3.5">
+                <li
+                  key={`${group.area}-${item.title}`}
+                  className="flex items-start justify-between gap-4 border-b border-line py-3.5"
+                >
                   <p className="text-label-m text-fg">{item.title}</p>
                   {item.locked && item.state === "fail" ? (
                     <p className="max-w-72 shrink-0 text-right text-body-s text-muted">{labels.needsWorkLocked}</p>
@@ -205,21 +227,16 @@ function Checks({ items, labels }: { items: readonly GradeCheck[]; labels: Grade
   );
 }
 
-function Facts({
-  title,
-  rows,
-  labels,
-}: {
-  title: string;
-  rows: LiveGrade["website"];
-  labels: GradeLabels;
-}) {
+function Facts({ title, rows, labels }: { title: string; rows: LiveGrade["website"]; labels: GradeLabels }) {
   return (
     <article className="rounded-card-lg bg-surface p-5 lg:p-7">
       <h2 className="font-display text-headline-s text-fg">{title}</h2>
       <ul className="pt-2">
         {rows.map((row) => (
-          <li key={row.label} className="flex items-center justify-between gap-4 border-b border-line py-3.5 last:border-b-0">
+          <li
+            key={row.label}
+            className="flex items-center justify-between gap-4 border-b border-line py-3.5 last:border-b-0"
+          >
             <span className="text-label-m text-fg">{row.label}</span>
             <StateChip state={row.state} labels={labels} />
           </li>
