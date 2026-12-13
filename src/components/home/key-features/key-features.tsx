@@ -43,7 +43,7 @@ const NEARBY = [
 
 function GradeCard() {
   return (
-    <article className="flex flex-col items-center overflow-hidden rounded-card-lg bg-surface p-2 shadow-lift outline outline-1 -outline-offset-1 outline-line lg:h-133 lg:flex-row lg:gap-12 lg:rounded-[40px] lg:p-4">
+    <article className="flex flex-col items-center overflow-hidden rounded-card-lg bg-surface p-2 shadow-lift  outline-1 -outline-offset-1 outline-line lg:h-133 lg:flex-row lg:gap-12 lg:rounded-[40px] lg:p-4">
       <div className="flex w-full flex-col gap-6 px-4 pt-5 pb-6 lg:h-full lg:w-95 lg:justify-between lg:gap-0 lg:pt-8 lg:pr-0 lg:pb-12 lg:pl-8">
         <span className="grid size-14 place-items-center rounded-full bg-ink">
           <Image src="/icons/layout-grid.svg" alt="" width={24} height={24} />
@@ -54,7 +54,7 @@ function GradeCard() {
         </div>
       </div>
       <div className="@container w-full lg:w-155 lg:shrink-0">
-        <div className="relative h-[calc(500px*100cqw/620px)] w-full overflow-hidden rounded-[13.239px] bg-chip-ok outline outline-[1.103px] -outline-offset-1 outline-chip-ok lg:h-125 lg:rounded-panel-sm lg:outline-2">
+        <div className="relative h-[calc(500px*100cqw/620px)] w-full overflow-hidden rounded-[13.239px] bg-chip-ok  outline-[1.103px] -outline-offset-1 outline-chip-ok lg:h-125 lg:rounded-panel-sm lg:outline-2">
           <div className="absolute top-0 left-0 h-125 w-155 origin-top-left scale-[calc(100cqw/620px)] lg:scale-100">
             <GradeScene />
           </div>
@@ -159,7 +159,7 @@ function rankTone(label: string) {
 
 function MapCard() {
   return (
-    <article className="flex flex-col items-center overflow-hidden rounded-card-lg bg-surface p-2 shadow-lift outline outline-1 -outline-offset-1 outline-line lg:h-133 lg:flex-row-reverse lg:gap-12 lg:rounded-[40px] lg:p-4">
+    <article className="flex flex-col items-center overflow-hidden rounded-card-lg bg-surface p-2 shadow-lift  outline-1 -outline-offset-1 outline-line lg:h-133 lg:flex-row-reverse lg:gap-12 lg:rounded-[40px] lg:p-4">
       <div className="flex w-full flex-col gap-6 px-4 pt-5 pb-6 lg:h-full lg:w-95 lg:justify-between lg:gap-0 lg:pt-8 lg:pr-8 lg:pb-12 lg:pl-0">
         <span className="grid size-14 place-items-center rounded-full bg-ink">
           <Image src="/icons/map-pin-area-24.svg" alt="" width={24} height={24} />
@@ -172,7 +172,7 @@ function MapCard() {
         </div>
       </div>
       <div className="@container w-full lg:w-155 lg:shrink-0">
-        <div className="relative h-[calc(500px*100cqw/620px)] w-full overflow-hidden rounded-[13.239px] bg-grid-wash outline outline-[1.103px] -outline-offset-1 outline-grid-wash lg:h-125 lg:rounded-panel-sm lg:outline-2">
+        <div className="relative h-[calc(500px*100cqw/620px)] w-full overflow-hidden rounded-[13.239px] bg-grid-wash  outline-[1.103px] -outline-offset-1 outline-grid-wash lg:h-125 lg:rounded-panel-sm lg:outline-2">
           <div className="absolute top-0 left-0 h-125 w-155 origin-top-left scale-[calc(100cqw/620px)] lg:scale-100">
             <MapScene />
           </div>
@@ -284,7 +284,7 @@ const REVIEWS = [
 
 function ReviewsCard() {
   return (
-    <article className="flex flex-col items-center overflow-hidden rounded-card-lg bg-surface p-2 shadow-lift outline outline-1 -outline-offset-1 outline-line lg:h-133 lg:flex-row lg:gap-12 lg:rounded-[40px] lg:p-4">
+    <article className="flex flex-col items-center overflow-hidden rounded-card-lg bg-surface p-2 shadow-lift  outline-1 -outline-offset-1 outline-line lg:h-133 lg:flex-row lg:gap-12 lg:rounded-[40px] lg:p-4">
       <div className="flex w-full flex-col gap-6 px-4 pt-5 pb-6 lg:h-full lg:w-95 lg:justify-between lg:gap-0 lg:pt-8 lg:pr-0 lg:pb-12 lg:pl-8">
         <span className="grid size-14 place-items-center rounded-full bg-ink">
           <Image src="/icons/message-square-more.svg" alt="" width={24} height={24} />
@@ -357,7 +357,7 @@ const DIRECTORIES = [
 
 function CitationsCard() {
   return (
-    <article className="flex flex-col items-center overflow-hidden rounded-card-lg bg-surface p-2 shadow-lift outline outline-1 -outline-offset-1 outline-line lg:h-133 lg:flex-row-reverse lg:gap-12 lg:rounded-[40px] lg:p-4">
+    <article className="flex flex-col items-center overflow-hidden rounded-card-lg bg-surface p-2 shadow-lift  outline-1 -outline-offset-1 outline-line lg:h-133 lg:flex-row-reverse lg:gap-12 lg:rounded-[40px] lg:p-4">
       <div className="flex w-full flex-col gap-6 px-4 pt-5 pb-6 lg:h-full lg:w-95 lg:justify-between lg:gap-0 lg:pt-8 lg:pr-8 lg:pb-12 lg:pl-0">
         <span className="grid size-14 place-items-center rounded-full bg-ink">
           <Image src="/icons/search-24.svg" alt="" width={24} height={24} />
@@ -464,7 +464,7 @@ const FIXES: { text: string; effort: string; help: boolean; tall?: boolean }[] =
 
 function FixesCard() {
   return (
-    <article className="flex flex-col items-center overflow-hidden rounded-card-lg bg-surface p-2 shadow-lift outline outline-1 -outline-offset-1 outline-line lg:h-133 lg:flex-row lg:gap-12 lg:rounded-[40px] lg:p-4">
+    <article className="flex flex-col items-center overflow-hidden rounded-card-lg bg-surface p-2 shadow-lift  outline-1 -outline-offset-1 outline-line lg:h-133 lg:flex-row lg:gap-12 lg:rounded-[40px] lg:p-4">
       <div className="flex w-full flex-col gap-6 px-4 pt-5 pb-6 lg:h-full lg:w-95 lg:justify-between lg:gap-0 lg:pt-8 lg:pr-0 lg:pb-12 lg:pl-8">
         <span className="grid size-14 place-items-center rounded-full bg-ink">
           <Image src="/icons/check-24.svg" alt="" width={24} height={24} />
@@ -484,7 +484,7 @@ function FixesCard() {
         </div>
       </div>
       <div className="@container w-full lg:w-155 lg:shrink-0">
-        <div className="relative h-[calc(500px*100cqw/620px)] w-full overflow-hidden rounded-[13.239px] bg-grid-wash outline outline-[1.103px] -outline-offset-1 outline-grid-wash lg:h-125 lg:rounded-panel-sm lg:outline-2">
+        <div className="relative h-[calc(500px*100cqw/620px)] w-full overflow-hidden rounded-[13.239px] bg-grid-wash  outline-[1.103px] -outline-offset-1 outline-grid-wash lg:h-125 lg:rounded-panel-sm lg:outline-2">
           <div className="absolute top-0 left-0 h-125 w-155 origin-top-left scale-[calc(100cqw/620px)] lg:scale-100">
             <FixesScene />
           </div>
@@ -551,7 +551,7 @@ const WEEK_BARS = ["h-[57px]", "h-[63px]", "h-[73px]", "h-[78px]", "h-[90px]", "
 
 function AlertsCard() {
   return (
-    <article className="flex flex-col items-center overflow-hidden rounded-card-lg bg-surface p-2 shadow-lift outline outline-1 -outline-offset-1 outline-line lg:h-133 lg:flex-row-reverse lg:gap-12 lg:rounded-[40px] lg:p-4">
+    <article className="flex flex-col items-center overflow-hidden rounded-card-lg bg-surface p-2 shadow-lift  outline-1 -outline-offset-1 outline-line lg:h-133 lg:flex-row-reverse lg:gap-12 lg:rounded-[40px] lg:p-4">
       <div className="flex w-full flex-col gap-6 px-4 pt-5 pb-6 lg:h-full lg:w-95 lg:justify-between lg:gap-0 lg:pt-8 lg:pr-8 lg:pb-12 lg:pl-0">
         <span className="grid size-14 place-items-center rounded-full bg-ink">
           <Image src="/icons/mail-24.svg" alt="" width={24} height={24} />

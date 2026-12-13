@@ -152,7 +152,7 @@ export function CookieBanner({
       animate={{ opacity: 1, y: 0 }}
       transition={reduceMotion ? { duration: 0 } : { duration: 0.35, ease: EASE }}
     >
-      <div className="mx-auto flex w-full max-w-360 flex-col gap-4 rounded-panel-sm border border-line bg-surface p-4 shadow-[var(--shadow-lift)] lg:flex-row lg:items-center lg:gap-8 lg:p-5">
+      <div className="mx-auto flex w-full max-w-360 flex-col gap-4 rounded-panel-sm border border-line bg-surface p-4 shadow-(--shadow-lift) lg:flex-row lg:items-center lg:gap-8 lg:p-5">
         <p id="cookie-notice" className="min-w-0 text-body-m text-fg">
           <span className="hidden lg:contents">
             <NoticeText markdown={markdown} />
