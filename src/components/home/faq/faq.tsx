@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { OUTLINE_LINK } from "@/components/ui/button-styles";
-import { QUESTIONS, type Question } from "./questions";
+import type { Question } from "./questions";
 
 /** Each row fades and rises 8px in 0.5s, the next starting 0.05s later (37.5–38.3s). */
 const REVEAL_SECONDS = 0.5;
@@ -13,18 +13,19 @@ const STAGGER_SECONDS = 0.05;
 const REVEAL_EASE = [0, 0, 0.58, 1] as const;
 
 /**
- * Ten questions on one card. The first is open; each click opens or closes its own answer.
+ * The published questions on one card. The first is open; each click opens or closes its own answer.
  * `stack` is the standalone page: one 800px column, no heading (the page title sits above it).
  * A heading plus an action is the pricing page: the given questions, split in half.
+ * An empty list means the published questions are not ready yet.
  */
 export function Faq({
   layout = "split",
-  questions = QUESTIONS,
+  questions,
   heading,
   action,
 }: {
   layout?: "split" | "stack";
-  questions?: readonly Question[];
+  questions: readonly Question[];
   heading?: string;
   action?: { href: string; label: string };
 }) {
@@ -82,11 +83,13 @@ export function Faq({
             framed ? "border border-line" : "ring-1 ring-line ring-inset"
           } ${stacked ? "max-w-200 lg:px-8" : "lg:flex-row lg:gap-16 lg:px-8"}`}
         >
-          {stacked ? (
+          {questions.length === 0 ? (
+            <p className="py-6 text-body-m text-muted">Questions will be here soon.</p>
+          ) : stacked ? (
             <ul className="flex min-w-0 flex-1 flex-col">
               {questions.map((item, index) => (
                 <FaqItem
-                  key={item.question}
+                  key={item.id ?? item.question}
                   item={item}
                   index={index}
                   open={open.has(index)}
@@ -100,7 +103,7 @@ export function Faq({
               <ul className="flex min-w-0 flex-1 flex-col">
                 {left.map((item, index) => (
                   <FaqItem
-                    key={item.question}
+                    key={item.id ?? item.question}
                     item={item}
                     index={index}
                     open={open.has(index)}
@@ -113,7 +116,7 @@ export function Faq({
               <ul className="flex min-w-0 flex-1 flex-col">
                 {right.map((item, index) => (
                   <FaqItem
-                    key={item.question}
+                    key={item.id ?? item.question}
                     item={item}
                     index={index + left.length}
                     open={open.has(index + left.length)}
@@ -176,7 +179,11 @@ function FaqItem({
         style={{ transition: "grid-template-rows 0.3s var(--ease-reveal)" }}
       >
         <div className="overflow-hidden">
-          <p className="pt-2.5 text-body-m text-muted">{item.answer}</p>
+          {typeof item.answer === "string" ? (
+            <p className="pt-2.5 text-body-m text-muted">{item.answer}</p>
+          ) : (
+            item.answer
+          )}
         </div>
       </div>
     </motion.li>

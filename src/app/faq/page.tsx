@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { FaqTitle } from "@/components/faq/faq-title";
 import { Cta } from "@/components/home/cta/cta";
 import { Faq } from "@/components/home/faq/faq";
-import { QUESTIONS } from "@/components/home/faq/questions";
+import { faqQuestions } from "@/components/home/faq/faq-answer";
 import { liveFaq } from "@/lib/api/faq";
 
 export const metadata: Metadata = {
@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 
 /** The standalone FAQ: the same header, list, scan panel and footer as Home, with its own title. */
 export default async function FaqPage() {
-  const questions = (await liveFaq()) ?? QUESTIONS;
+  const questions = faqQuestions((await liveFaq()) ?? []);
 
   return (
     <>

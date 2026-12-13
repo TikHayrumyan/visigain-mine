@@ -1,6 +1,9 @@
+import type { ReactNode } from "react";
+
 export type Question = {
+  id?: string;
   question: string;
-  answer: string;
+  answer: ReactNode;
 };
 
 /** Ten questions, left column first, then the right. The first is open in the design. */

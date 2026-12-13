@@ -12,17 +12,20 @@ import { livePricing } from "@/lib/api/pricing";
 import { loadReviewScores, loadTestimonials } from "@/lib/api/social-proof";
 import { whoItsForContent } from "@/lib/api/who-its-for";
 import { Faq } from "@/components/home/faq/faq";
+import { faqQuestions } from "@/components/home/faq/faq-answer";
+import { liveFaq } from "@/lib/api/faq";
 import { Cta } from "@/components/home/cta/cta";
 import { WhoItsFor } from "@/components/home/who-its-for/who-its-for";
 import { YouVsTop } from "@/components/home/you-vs-top/you-vs-top";
 
 export default async function HomePage() {
-  const [search, pricing, audience, testimonials, scores] = await Promise.all([
+  const [search, pricing, audience, testimonials, scores, faq] = await Promise.all([
     placeSearchSettings(),
     livePricing(),
     whoItsForContent(),
     loadTestimonials(),
     loadReviewScores(),
+    liveFaq("homepage"),
   ]);
 
   return (
@@ -36,7 +39,7 @@ export default async function HomePage() {
       {testimonials.length > 0 ? <Testimonials items={testimonials} /> : null}
       <HowItWorks />
       <Plans plans={pricing ? withApiPrices(PLANS, pricing) : PLANS} />
-      <Faq />
+      <Faq questions={faqQuestions(faq ?? [])} />
       <Cta search={search} />
     </>
   );
