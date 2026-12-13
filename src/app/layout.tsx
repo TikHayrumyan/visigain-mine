@@ -9,7 +9,6 @@ import { TopBar } from "@/components/layout/top-bar";
 import { companyFacts } from "@/lib/api/about";
 import { liveLegalNotice } from "@/lib/api/legal";
 import { hasNoticeChoice, NOTICE_COOKIE } from "@/lib/consent";
-import { currentTheme } from "@/lib/theme/server";
 import { BRAND } from "@/styles/tokens";
 
 /** Geist, the text face (400 body, 500 labels and buttons), self-hosted from @fontsource. */
@@ -67,15 +66,14 @@ export const metadata: Metadata = {
   title: "Visigain: the Visibility Grade for local businesses",
 };
 
-export const viewport: Viewport = { themeColor: BRAND.ink, colorScheme: "light dark" };
+export const viewport: Viewport = { themeColor: BRAND.ink, colorScheme: "light" };
 
 /**
- * The root layout: the theme from the cookie (so the first paint is right), the top bar, the header laid over the
- * page's hero, and the footer.
+ * The root layout: light on every page, the top bar, the header laid over the page's hero, and the footer.
+ * Dark panels on a page set their own data-theme.
  */
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const [theme, notice, company, jar, headerList] = await Promise.all([
-    currentTheme(),
+  const [notice, company, jar, headerList] = await Promise.all([
     liveLegalNotice(),
     companyFacts(),
     cookies(),
@@ -85,11 +83,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const showNotice = notice !== null && !hasNoticeChoice(jar.get(NOTICE_COOKIE)?.value, notice.version);
 
   return (
-    <html
-      lang="en"
-      className={`${geist.variable} ${poppins.variable}`}
-      {...(theme === "system" ? {} : { "data-theme": theme })}
-    >
+    <html lang="en" className={`${geist.variable} ${poppins.variable}`} data-theme="light">
       <body className="min-h-dvh bg-bg text-fg antialiased">
         <TopBar />
         <div className="relative">

@@ -2,20 +2,21 @@
 
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { useReducedMotion } from "motion/react";
+import Link from "next/link";
 
 /**
  * One 6s pass of the three demos, taken from the homepage timeline at 27.9–33.9s.
  * Each demo then holds its reset until the loop starts again.
  */
 const LOOP_MS = 6000;
-const BUSINESS = "Skin Works Medical Spa";
-const EMAIL = "owner@skinworksmed.com";
+const BUSINESS = "Silverleaf Medical Spa";
+const EMAIL = "owner@silverleafmedspa.com";
 
 const GRADES = [
   { letter: "F", score: "31.4", tile: "bg-grade-f" },
   { letter: "D", score: "48.2", tile: "bg-grade-d" },
   { letter: "C", score: "61.5", tile: "bg-grade-c" },
-  { letter: "B", score: "75.9", tile: "bg-grade-b" },
+  { letter: "B", score: "85.9", tile: "bg-grade-b" },
   { letter: "A", score: "88.4", tile: "bg-grade-a" },
 ] as const;
 
@@ -56,7 +57,7 @@ function typedCount(seconds: number, start: number, end: number, length: number)
 function phaseAt(ms: number): Phase {
   const seconds = (ms % LOOP_MS) / 1000;
   let grade = 0;
-  if (seconds >= 1.15 && seconds < 5.35) grade = seconds >= 3.55 ? 4 : seconds >= 2.75 ? 3 : seconds >= 1.95 ? 2 : 1;
+  if (seconds >= 1.15 && seconds < 5.35) grade = seconds >= 2.75 ? 3 : seconds >= 1.95 ? 2 : 1;
   const checks = seconds < 0.7 || seconds >= 4.8 ? 0 : Math.min(3, Math.floor((seconds - 0.7) / 0.8) + 1);
   return {
     business: typedCount(seconds, 0.25, 1, BUSINESS.length),
@@ -90,10 +91,13 @@ function useOnScreen(ref: RefObject<HTMLElement | null>) {
   useEffect(() => {
     const element = ref.current;
     if (!element) return;
-    const observer = new IntersectionObserver((entries) => {
-      const entry = entries[0];
-      if (entry) setOn(entry.isIntersecting);
-    }, { threshold: 0.35 });
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (entry) setOn(entry.isIntersecting);
+      },
+      { threshold: 0.35 },
+    );
     observer.observe(element);
     return () => observer.disconnect();
   }, [ref]);
@@ -134,7 +138,7 @@ const STEPS = [
   },
   {
     title: "You get your grade by email",
-    body: "A letter grade with its score, your biggest finding and your easiest win. If you want every finding with its exact fix, that’s the full report.",
+    body: "Your letter grade and score, your top fixes and how you compare with businesses nearby. Want every finding with its exact fix? That’s the Full Report. Want it watched every week? That’s Monitoring.",
   },
 ] as const;
 
@@ -166,21 +170,14 @@ export function HowItWorks() {
   );
 }
 
-function Step({
-  number,
-  title,
-  body,
-  children,
-}: {
-  number: string;
-  title: string;
-  body: string;
-  children: ReactNode;
-}) {
+function Step({ number, title, body, children }: { number: string; title: string; body: string; children: ReactNode }) {
   return (
     <article className="flex min-w-0 flex-1 flex-col gap-6 rounded-[20px] bg-surface px-2 pt-2 pb-7 ring-1 ring-line ring-inset">
       <div className="@container relative w-full">
-        <div className="relative w-full overflow-hidden rounded-[14px]" style={{ height: "calc(272px * 100cqw / 368px)" }}>
+        <div
+          className="relative w-full overflow-hidden rounded-[14px]"
+          style={{ height: "calc(272px * 100cqw / 368px)" }}
+        >
           <div
             aria-hidden
             className="absolute top-0 left-0 h-68 w-92 origin-top-left bg-surface-subtle"
@@ -204,14 +201,25 @@ function Step({
 function FindDemo({ phase }: { phase: Phase }) {
   return (
     <div className="flex h-full flex-col justify-center gap-4 p-6">
-      <Field label="Business" value={BUSINESS.slice(0, phase.business)} focused={phase.businessFocus} caret={phase.businessFocus && phase.business > 0} />
-      <Field label="Email" value={EMAIL.slice(0, phase.email)} focused={phase.emailFocus} caret={phase.emailFocus && phase.email > 0} />
-      <div
-        className={`grid h-11 place-items-center rounded-button bg-green text-label-m text-ink ${phase.pressed ? "scale-95 opacity-85" : "scale-100 opacity-100"}`}
+      <Field
+        label="Business"
+        value={BUSINESS.slice(0, phase.business)}
+        focused={phase.businessFocus}
+        caret={phase.businessFocus && phase.business > 0}
+      />
+      <Field
+        label="Email"
+        value={EMAIL.slice(0, phase.email)}
+        focused={phase.emailFocus}
+        caret={phase.emailFocus && phase.email > 0}
+      />
+      <Link
+        href="/scan"
+        className={`grid h-11 place-items-center rounded-button bg-green text-label-m text-ink no-underline ${phase.pressed ? "scale-95 opacity-85" : "scale-100 opacity-100"}`}
         style={{ transition: "scale 0.15s ease-out, opacity 0.15s ease-out" }}
       >
         Get Your Free Scan
-      </div>
+      </Link>
     </div>
   );
 }
@@ -268,11 +276,17 @@ function CheckRow({ task, done, divider }: { task: string; done: boolean; divide
           </svg>
         </span>
       </span>
-      <span className={`min-w-0 flex-1 text-body-m ${done ? "text-faint" : "text-fg"}`} style={{ transition: "color 0.25s ease-out" }}>
+      <span
+        className={`min-w-0 flex-1 text-body-m ${done ? "text-faint" : "text-fg"}`}
+        style={{ transition: "color 0.25s ease-out" }}
+      >
         {task}
       </span>
       <span className="relative h-6.5 shrink-0">
-        <span className={`flex h-6.5 items-center rounded-pill bg-chip-neutral px-2.5 text-label-s text-muted ${done ? "opacity-0" : "opacity-100"}`} style={{ transition: "opacity 0.15s ease-out" }}>
+        <span
+          className={`flex h-6.5 items-center rounded-pill bg-chip-neutral px-2.5 text-label-s text-muted ${done ? "opacity-0" : "opacity-100"}`}
+          style={{ transition: "opacity 0.15s ease-out" }}
+        >
           To do
         </span>
         <span
@@ -313,7 +327,12 @@ function GradeDemo({ phase }: { phase: Phase }) {
           </div>
           <div className="min-w-0">
             <div className="h-8.5 overflow-hidden">
-              <div style={{ transform: `translateY(${-phase.grade * 34}px)`, transition: motion ?? "transform 0.4s ease-in-out" }}>
+              <div
+                style={{
+                  transform: `translateY(${-phase.grade * 34}px)`,
+                  transition: motion ?? "transform 0.4s ease-in-out",
+                }}
+              >
                 {GRADES.map((item) => (
                   <p key={item.score} className="font-display text-headline-m whitespace-nowrap text-fg">
                     {item.score}

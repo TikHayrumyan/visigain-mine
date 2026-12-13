@@ -1,11 +1,7 @@
 import Image from "next/image";
-import { COMPANY } from "@/config/navigation";
+import { BOOK_CALL, COMPANY } from "@/config/navigation";
 
-const MAPS = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-  `${COMPANY.legalName}, ${COMPANY.address}`,
-)}`;
-
-/** Email, the call row, and the office card. Booking does nothing until a calendar link exists. */
+/** Email, the call row, and the office card. */
 export function ContactAside() {
   return (
     <div className="flex flex-col gap-6">
@@ -14,7 +10,10 @@ export function ContactAside() {
           <IconTile src="/icons/contact-mail.svg" />
           <div className="flex min-w-0 flex-col gap-1">
             <p className="text-label-m text-muted">Write to us</p>
-            <a href={`mailto:${COMPANY.email}`} className="cursor-pointer font-display text-title-s text-fg no-underline hover:underline">
+            <a
+              href={`mailto:${COMPANY.email}`}
+              className="cursor-pointer font-display text-title-s text-fg no-underline hover:underline"
+            >
               {COMPANY.email}
             </a>
           </div>
@@ -27,16 +26,12 @@ export function ContactAside() {
               <p className="text-body-l text-fg">Book a 15-minute call with the team.</p>
             </div>
             <div className="flex items-center gap-4 pt-1">
-              <button
-                type="button"
-                className="inline-flex h-9 cursor-pointer items-center rounded-full border border-ink bg-surface px-4 text-body-m text-fg"
+              <a
+                href={BOOK_CALL}
+                className="inline-flex h-9 cursor-pointer items-center rounded-full border border-ink bg-surface px-4 text-body-m text-fg no-underline transition-colors duration-300 ease-reveal hover:bg-surface-subtle focus-visible:bg-surface-subtle focus-visible:outline-none"
               >
-                Book a call
-              </button>
-              <button type="button" className="inline-flex cursor-pointer items-center gap-1 text-label-m text-muted">
-                Calendar
-                <Image src="/icons/contact-arrow-muted.svg" alt="" width={20} height={20} />
-              </button>
+                Book A Call
+              </a>
             </div>
           </div>
         </div>
@@ -64,15 +59,6 @@ export function ContactAside() {
             <p className="font-display text-title-s text-fg">{COMPANY.legalName}</p>
             <p className="text-body-m text-muted">{COMPANY.address}</p>
           </div>
-          <a
-            href={MAPS}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex shrink-0 cursor-pointer items-center gap-1 text-label-m text-fg no-underline hover:underline"
-          >
-            Directions
-            <Image src="/icons/contact-arrow.svg" alt="" width={20} height={20} />
-          </a>
         </div>
       </article>
     </div>

@@ -46,7 +46,7 @@ type DemoFrame = {
   scale: number;
 };
 
-const DEMO_NAME = "Skin Works Medical Spa";
+const DEMO_NAME = "Silverleaf Medical Spa";
 
 const TIMING = {
   loop: 3800,

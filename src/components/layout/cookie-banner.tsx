@@ -54,6 +54,34 @@ function Inline({ value }: { value: string }) {
   return <>{nodes}</>;
 }
 
+/** The first sentence, and whatever follows it. A notice with one sentence has no remainder. */
+function firstSentence(markdown: string): { lead: string; rest: string } {
+  const match = /^[\s\S]*?[.!?](?=\s|\*|$)/.exec(markdown);
+  if (!match) return { lead: markdown, rest: "" };
+
+  let lead = match[0];
+  let rest = markdown.slice(match[0].length).trim();
+  const markers = lead.match(/\*\*/g)?.length ?? 0;
+  if (markers % 2 === 1) {
+    lead += "**";
+    rest = rest.startsWith("**") ? rest.slice(2).trim() : `**${rest}`;
+  }
+
+  return { lead, rest };
+}
+
+function NoticeText({ markdown }: { markdown: string }) {
+  return pieces(markdown).map((piece, index) =>
+    piece.strong ? (
+      <strong key={index} className="font-medium">
+        <Inline value={piece.value} />
+      </strong>
+    ) : (
+      <Inline key={index} value={piece.value} />
+    ),
+  );
+}
+
 export function CookieBanner({
   version,
   markdown,
@@ -67,7 +95,9 @@ export function CookieBanner({
 }) {
   const reduceMotion = useReducedMotion();
   const [open, setOpen] = useState(true);
+  const [expanded, setExpanded] = useState(false);
   const [pending, setPending] = useState<"agree" | "opt_out" | null>(null);
+  const { lead, rest } = firstSentence(markdown);
 
   useEffect(() => {
     if (reported.has(version)) return;
@@ -124,15 +154,25 @@ export function CookieBanner({
     >
       <div className="mx-auto flex w-full max-w-360 flex-col gap-4 rounded-panel-sm border border-line bg-surface p-4 shadow-[var(--shadow-lift)] lg:flex-row lg:items-center lg:gap-8 lg:p-5">
         <p id="cookie-notice" className="min-w-0 text-body-m text-fg">
-          {pieces(markdown).map((piece, index) =>
-            piece.strong ? (
-              <strong key={index} className="font-medium">
-                <Inline value={piece.value} />
-              </strong>
+          <span className="hidden lg:contents">
+            <NoticeText markdown={markdown} />
+          </span>
+          <span className="lg:hidden">
+            {expanded || !rest ? (
+              <NoticeText markdown={markdown} />
             ) : (
-              <Inline key={index} value={piece.value} />
-            ),
-          )}
+              <>
+                <NoticeText markdown={lead} />{" "}
+                <button
+                  type="button"
+                  className="cursor-pointer text-fg underline underline-offset-2"
+                  onClick={() => setExpanded(true)}
+                >
+                  More
+                </button>
+              </>
+            )}
+          </span>
         </p>
         <div className="flex shrink-0 flex-col-reverse gap-2 sm:flex-row lg:flex-row">
           <button

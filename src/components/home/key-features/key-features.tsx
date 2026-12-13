@@ -9,7 +9,7 @@ export function KeyFeatures() {
     <section className="bg-bg pt-hero lg:pt-35">
       <div className="mx-auto flex max-w-160 flex-col items-center gap-4 px-5 text-center lg:px-0">
         <h2 className="font-display text-headline-m text-fg lg:w-160 lg:text-headline-l">
-          Everything that decides whether you get the call
+          Everything that decides whether you get the client
         </h2>
         <p className="text-body-l text-muted lg:w-140">
           One grade, the fixes behind it, and weekly checks to keep it moving. We apply the same standard to every
@@ -34,12 +34,11 @@ function FeatureRow({ feature }: { feature: Feature }) {
   return <AlertsCard />;
 }
 
-
 const NEARBY = [
-  { grade: "A", name: "Veda Med Spa", score: "88.4", bar: "90.14%", tone: "bg-green", yours: false },
-  { grade: "B", name: "Hydration Room", score: "81.2", bar: "82.75%", tone: "bg-grade-b", yours: false },
-  { grade: "B", name: "You", score: "75.9", bar: "77.46%", tone: "bg-grade-b", yours: true },
-  { grade: "C", name: "Soft Glow Med Spa", score: "64.7", bar: "66.2%", tone: "bg-grade-c", yours: false },
+  { grade: "A", name: "Harbor Glow Aesthetics", score: "91.2", bar: "93.07%", tone: "bg-green", yours: false },
+  { grade: "B", name: "Seacliff Med Spa", score: "87.4", bar: "89.2%", tone: "bg-grade-b", yours: false },
+  { grade: "B", name: "You", score: "85.9", bar: "87.67%", tone: "bg-grade-b", yours: true },
+  { grade: "C", name: "Bayside Skin Studio", score: "74.7", bar: "76.24%", tone: "bg-grade-c", yours: false },
 ] as const;
 
 function GradeCard() {
@@ -74,7 +73,7 @@ function GradeScene() {
           <span className="grid size-14 place-items-center rounded-[14px] bg-grade-b font-display text-[32px] leading-9 text-ink">
             B
           </span>
-          <span className="font-display text-display-s text-fg">75.9</span>
+          <span className="font-display text-display-s text-fg">85.9</span>
           <span className="inline-flex h-7 items-center gap-1 rounded-pill bg-chip-ok pr-2.5 pl-2 text-label-s text-ok">
             <Image src="/icons/spark.svg" alt="" width={14} height={14} />
             1.2
@@ -90,7 +89,10 @@ function GradeScene() {
           </div>
           <div className="flex gap-1 text-center text-label-s">
             {["F", "D", "C", "B", "A"].map((letter) => (
-              <span key={letter} className={`${letter === "A" ? "w-12.5" : "w-12.75"} ${letter === "B" ? "text-fg" : "text-faint"}`}>
+              <span
+                key={letter}
+                className={`${letter === "A" ? "w-12.5" : "w-12.75"} ${letter === "B" ? "text-fg" : "text-faint"}`}
+              >
                 {letter}
               </span>
             ))}
@@ -128,7 +130,7 @@ function GradeScene() {
   );
 }
 
-const KEYWORDS = ["med spa", "botox", "lip filler", "laser hair removal", "HydraFacial"] as const;
+const KEYWORDS = ["med spa", "botox", "lip filler", "laser hair removal", "facial"] as const;
 
 const LEGEND: { name: string; note?: string; count: string; bar: string; tone: string }[] = [
   { name: "High", note: "rank 1–3", count: "24", bar: "w-[88px]", tone: "bg-green" },
@@ -164,7 +166,9 @@ function MapCard() {
         </span>
         <div className="flex w-full flex-col gap-5">
           <h3 className="font-display text-headline-s text-fg lg:text-display-s">Your map rank, block by block</h3>
-          <p className="text-body-l text-muted">Where you show up on Google Maps at the locations around your business.</p>
+          <p className="text-body-l text-muted">
+            Where you show up on Google Maps at the locations around your business.
+          </p>
         </div>
       </div>
       <div className="@container w-full lg:w-155 lg:shrink-0">
@@ -228,7 +232,13 @@ function MapScene() {
             </ul>
           </div>
           <div className="relative size-78 shrink-0 overflow-hidden rounded-[22px] bg-map">
-            <Image src="/images/features/map-streets.svg" alt="" width={312} height={312} className="absolute top-0 left-0.5 max-w-none" />
+            <Image
+              src="/images/features/map-streets.svg"
+              alt=""
+              width={312}
+              height={312}
+              className="absolute top-0 left-0.5 max-w-none"
+            />
             <Image
               src="/images/features/map.png"
               alt=""
@@ -264,7 +274,11 @@ const SOURCES = [
 
 const REVIEWS = [
   { stars: "★★★★★", when: "Oct 3 · Google", text: "Dr. Lee and the whole team made me feel so comfortable." },
-  { stars: "★★★★★", when: "Sep 26 · Yelp", text: "Before and after my second session. So happy with how natural it looks." },
+  {
+    stars: "★★★★★",
+    when: "Sep 26 · Yelp",
+    text: "Before and after my second session. So happy with how natural it looks.",
+  },
   { stars: "★★★★", when: "Sep 21 · Google", text: "Rating only, no written review." },
 ] as const;
 
@@ -277,7 +291,10 @@ function ReviewsCard() {
         </span>
         <div className="flex w-full flex-col gap-5">
           <h3 className="font-display text-headline-s text-fg lg:text-display-s">Reviews and replies</h3>
-          <p className="text-body-l text-muted">Your rating, new reviews and how many you’ve answered.</p>
+          <p className="text-body-l text-muted">
+            Your rating, new reviews and how many you’ve answered. Plus, the ability to reply to reviews in the
+            dashboard.
+          </p>
         </div>
       </div>
       <div className="@container w-full lg:w-155 lg:shrink-0">
@@ -346,7 +363,9 @@ function CitationsCard() {
           <Image src="/icons/search-24.svg" alt="" width={24} height={24} />
         </span>
         <div className="flex w-full flex-col gap-5">
-          <h3 className="font-display text-headline-s text-fg lg:text-display-s">Citations across 36 directories</h3>
+          <h3 className="font-display text-headline-s text-fg lg:text-display-s">
+            Citations across dozens of directories
+          </h3>
           <p className="text-body-l text-muted">
             Where you’re listed, where you’re missing, and where your details don’t match.
           </p>
@@ -394,8 +413,15 @@ function CitationsScene() {
               <span className="flex-1 text-label-m text-fg">{row.name}</span>
               {row.fields.map((ok, index) => (
                 <span key={index} className="grid h-6 w-16 place-items-center">
-                  <span className={`grid size-7 place-items-center rounded-full ${ok ? "bg-chip-ok" : "bg-danger-soft"}`}>
-                    <Image src={ok ? "/icons/check.svg" : "/icons/x.svg"} alt="" width={ok ? 16 : 14} height={ok ? 16 : 14} />
+                  <span
+                    className={`grid size-7 place-items-center rounded-full ${ok ? "bg-chip-ok" : "bg-danger-soft"}`}
+                  >
+                    <Image
+                      src={ok ? "/icons/check.svg" : "/icons/x.svg"}
+                      alt=""
+                      width={ok ? 16 : 14}
+                      height={ok ? 16 : 14}
+                    />
                   </span>
                 </span>
               ))}
@@ -448,7 +474,10 @@ function FixesCard() {
           <p className="text-body-l text-muted">
             Every finding comes with its evidence and the exact fix, ranked by what to do first.
           </p>
-          <Link href="/sample-report" className="inline-flex items-center gap-1.5 pt-2 text-label-l text-fg no-underline">
+          <Link
+            href="/sample-report"
+            className="inline-flex items-center gap-1.5 pt-2 text-label-l text-fg no-underline"
+          >
             See what a full report includes
             <Image src="/icons/arrow-right-ink.svg" alt="" width={20} height={20} />
           </Link>
@@ -471,7 +500,9 @@ function FixesScene() {
       <div className="absolute top-11.5 left-7.5 w-277 rounded-card-lg bg-surface p-7">
         <div className="flex flex-col gap-1">
           <p className="font-display text-headline-s text-fg">What to fix first</p>
-          <p className="text-body-m text-muted">35 fixes in order: the ones that move your grade the most come first.</p>
+          <p className="text-body-m text-muted">
+            35 fixes in order: the ones that move your grade the most come first.
+          </p>
         </div>
         <div className="grid grid-cols-[56px_minmax(0,1fr)_110px_180px] pt-5">
           {["#", "Fix", "Effort", "Do it yourself?"].map((label) => (
@@ -484,16 +515,24 @@ function FixesScene() {
           ))}
           {FIXES.map((fix, index) => (
             <div key={fix.text} className="contents">
-              <span className={`flex items-center border-b border-line px-2 text-label-m text-fg ${fix.tall ? "h-25" : "h-15"}`}>
+              <span
+                className={`flex items-center border-b border-line px-2 text-label-m text-fg ${fix.tall ? "h-25" : "h-15"}`}
+              >
                 {index + 1}
               </span>
-              <span className={`flex items-center border-b border-line px-2 text-label-m text-fg ${fix.tall ? "h-25" : "h-15"}`}>
+              <span
+                className={`flex items-center border-b border-line px-2 text-label-m text-fg ${fix.tall ? "h-25" : "h-15"}`}
+              >
                 {fix.text}
               </span>
-              <span className={`flex items-center border-b border-line px-2 text-body-m text-fg ${fix.tall ? "h-25" : "h-15"}`}>
+              <span
+                className={`flex items-center border-b border-line px-2 text-body-m text-fg ${fix.tall ? "h-25" : "h-15"}`}
+              >
                 {fix.effort}
               </span>
-              <span className={`flex items-center justify-center border-b border-line px-2 ${fix.tall ? "h-25" : "h-15"}`}>
+              <span
+                className={`flex items-center justify-center border-b border-line px-2 ${fix.tall ? "h-25" : "h-15"}`}
+              >
                 <span
                   className={`inline-flex h-6.5 items-center rounded-pill px-2.5 text-label-s ${fix.help ? "bg-chip-neutral text-muted" : "bg-chip-ok text-ok"}`}
                 >
@@ -520,7 +559,7 @@ function AlertsCard() {
         <div className="flex w-full flex-col gap-5">
           <h3 className="font-display text-headline-s text-fg lg:text-display-s">Weekly checks, instant alerts</h3>
           <p className="text-body-l text-muted">
-            A full re-check every week, a quick check every day, and an alert at once if your site or booking link breaks.
+            A full re-check every week, a quick check every day, and important alerts
           </p>
         </div>
       </div>

@@ -29,7 +29,7 @@ export function Hero({ search }: { search: PlaceSearchSettings }) {
         </p>
         <ScanForm search={search} />
         <p className="text-body-s text-faint lg:whitespace-nowrap">
-          Free · No call · No access to your accounts · Results in about 15 minutes
+          Free · No Credit Card · No access to your accounts · Results in about 15 minutes
         </p>
       </div>
 

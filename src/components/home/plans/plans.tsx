@@ -11,8 +11,9 @@ const REVEAL_SECONDS = 0.75;
 const STAGGER_SECONDS = 0.08;
 const REVEAL_EASE = [0, 0, 0.58, 1] as const;
 
-const OUTLINE_BUTTON =
-  "inline-flex h-12 w-full items-center justify-center rounded-button border border-ink bg-surface text-body-l text-fg no-underline transition-colors duration-300 ease-reveal hover:bg-surface-subtle focus-visible:bg-surface-subtle focus-visible:outline-none";
+/** Outline plan buttons turn green on hover, on the home section and the pricing page. */
+const PRICING_OUTLINE =
+  "inline-flex h-12 w-full items-center justify-center rounded-button border border-ink bg-surface text-body-l text-fg no-underline transition-colors duration-300 ease-reveal hover:border-green hover:bg-green hover:text-ink focus-visible:bg-surface-subtle focus-visible:outline-none";
 
 /** Four plans. The cards arrive left to right when the section enters the screen. */
 export function Plans({ plans = PLANS, bare = false }: { plans?: readonly Plan[]; bare?: boolean }) {
@@ -74,7 +75,9 @@ function PlanCard({ plan, index, bare }: { plan: Plan; index: number; bare: bool
       <p className="flex items-baseline gap-1.5">
         <span
           className={`font-display whitespace-nowrap ${ink ? "text-white" : "text-fg"} ${
-            plan.figure === "proposal" ? "text-[32px] leading-9 tracking-[-0.03em]" : "text-headline-m lg:text-display-s"
+            plan.figure === "proposal"
+              ? "text-[32px] leading-9 tracking-[-0.03em]"
+              : "text-headline-m lg:text-display-s"
           }`}
         >
           {plan.price}
@@ -90,7 +93,7 @@ function PlanCard({ plan, index, bare }: { plan: Plan; index: number; bare: bool
           </li>
         ))}
       </ul>
-      <Link href={plan.href} className={ink ? `${PRIMARY_BUTTON} h-12 w-full` : OUTLINE_BUTTON}>
+      <Link href={plan.href} className={ink ? `${PRIMARY_BUTTON} h-12 w-full` : PRICING_OUTLINE}>
         {plan.cta}
       </Link>
     </motion.article>

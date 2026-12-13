@@ -22,7 +22,11 @@ const CARDS: readonly { name: string; price: keyof IncludedPrices | "proposal"; 
   {
     name: "Free Scan",
     price: "free",
-    items: ["Your letter grade and score", "Your biggest finding and your easiest win", "By email, usually in about 15 minutes"],
+    items: [
+      "Your letter grade and score",
+      "Your biggest finding and your easiest win",
+      "By email, usually in about 15 minutes",
+    ],
   },
   {
     name: "Full Visibility Grade Report",
@@ -86,7 +90,7 @@ export function Included({ prices }: { prices?: IncludedPrices }) {
               <div className="flex items-baseline justify-between gap-4">
                 <h3 className="font-display text-headline-s text-fg">{card.name}</h3>
                 <p className="shrink-0 font-display text-title-s text-muted">
-                  {card.price === "proposal" ? "By proposal" : shown[card.price]}
+                  {card.price === "proposal" ? "Custom" : shown[card.price]}
                 </p>
               </div>
               <ul className="flex flex-col gap-3 border-t border-line pt-5">

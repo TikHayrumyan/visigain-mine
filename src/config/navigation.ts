@@ -5,20 +5,24 @@ export interface NavLink {
 
 export const FREE_SCAN: NavLink = { label: "Get Your Free Scan", href: "/scan" };
 
+/** The app host. Today the site and the app share it; later this becomes https://app.visigain.com. */
+export const APP_HOST = "https://visigain.com";
+
 /** Paths into the separate dashboard app. They change when that app has its own host. */
-export const LOGIN: NavLink = { label: "Log in", href: "/signin" };
-export const BUY_REPORT = "/signin?next=/dashboard/buy";
-export const START_MONITORING = "/signin?next=/dashboard/monitoring";
+export const LOGIN: NavLink = { label: "Log In", href: `${APP_HOST}/signin` };
+export const BUY_REPORT = `${APP_HOST}/signin?next=/dashboard/buy`;
+export const START_MONITORING = `${APP_HOST}/signin?next=/dashboard/monitoring`;
+export const BOOK_CALL = "https://cal.com/visigain/discovery";
 
 export const PRIMARY_NAV: readonly NavLink[] = [
-  { label: "How it works", href: "/#how-it-works" },
+  { label: "How It Works", href: "/#how-it-works" },
   { label: "Pricing", href: "/pricing" },
-  { label: "Sample report", href: "/sample-report" },
+  { label: "Sample Report", href: "/sample-report" },
 ];
 
-const HELP_CENTER: NavLink = { label: "Help center", href: "/faq" };
+const HELP_CENTER: NavLink = { label: "Help Center", href: "/faq" };
 export const CONTACT: NavLink = { label: "Contact", href: "/contact" };
-const BLOG: NavLink = { label: "Articles", href: "/articles" };
+const BLOG: NavLink = { label: "Blog", href: "/blog" };
 
 /** The top bar's links (after Log in). */
 export const SECONDARY_NAV: readonly NavLink[] = [HELP_CENTER, CONTACT, BLOG];
@@ -31,9 +35,9 @@ export const FOOTER_COLUMNS: readonly { title: string; links: readonly NavLink[]
     title: "Product",
     links: [
       { label: "Free Scan", href: "/scan" },
-      { label: "Can AI assistants read your website?", href: "/free-tools/ai-crawlers" },
-      { label: "Is your Google Business Profile complete?", href: "/free-tools/business-profile" },
-      { label: "Sample report", href: "/sample-report" },
+      { label: "Can AI Assistants Read Your Website?", href: "/free-tools/ai-crawlers" },
+      { label: "Is Your Google Business Profile Complete?", href: "/free-tools/business-profile" },
+      { label: "Sample Report", href: "/sample-report" },
     ],
   },
   {
@@ -42,7 +46,7 @@ export const FOOTER_COLUMNS: readonly { title: string; links: readonly NavLink[]
       { label: "Pricing", href: "/pricing" },
       { label: "About", href: "/about" },
       { label: "Contact", href: "/contact" },
-      { label: "Articles", href: "/articles" },
+      { label: "Blog", href: "/blog" },
       { label: "FAQ", href: "/faq" },
     ],
   },
@@ -53,7 +57,7 @@ export const LEGAL_LINKS: readonly NavLink[] = [
   { label: "Terms of Service", href: "/terms" },
   { label: "Refund Policy", href: "/refunds" },
   { label: "Cookie Policy", href: "/cookies" },
-  { label: "Cookie settings", href: "/privacy-choices" },
+  { label: "Cookie Settings", href: "/privacy-choices" },
   { label: "Accessibility", href: "/accessibility" },
   { label: "Your Privacy Choices", href: "/privacy-choices" },
 ];

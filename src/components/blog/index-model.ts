@@ -59,7 +59,7 @@ export function buildBlogChips(list: BlogListData, query: BlogQuery): BlogChip[]
   if (list.categories.length === 0 && list.tags.length === 0 && !filtered(query)) return [];
 
   return [
-    { name: "All", href: "/articles", active: !filtered(query) },
+    { name: "All", href: blogHref(), active: !filtered(query) },
     ...list.categories.map((category) => ({
       name: category.name,
       href: blogHref({ category: category.name }),
@@ -105,7 +105,7 @@ export function blogNotice(list: BlogListData, query: BlogQuery): BlogNoticeCont
     return {
       title: "Nothing in this group yet.",
       text: "The other pieces are on the full list.",
-      action: { href: "/articles", label: "All pieces" },
+      action: { href: blogHref(), label: "All pieces" },
     };
   }
 

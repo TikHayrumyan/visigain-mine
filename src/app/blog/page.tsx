@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 };
 
 /** The hero and the closing scan render first. The list streams in when the articles have been read. */
-export default function BlogPage({ searchParams }: PageProps<"/articles">) {
+export default function BlogPage({ searchParams }: PageProps<"/blog">) {
   return (
     <>
       <BlogHero />

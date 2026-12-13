@@ -58,7 +58,7 @@ function RankWindow() {
       <div className="flex h-11 items-center justify-between border-b border-line bg-surface-subtle px-4">
         <Image src="/images/hero/browser-dots.svg" alt="" width={52} height={12} />
         <span className="rounded-lg border border-line bg-surface px-4 py-1.5 text-label-s text-muted">
-          app.visigain.com/rank-tracking
+          example.com/rank-tracking
         </span>
         <span className="w-13" />
       </div>

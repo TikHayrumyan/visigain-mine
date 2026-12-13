@@ -23,8 +23,8 @@ describe("blog format", () => {
   });
 
   it("keeps the article address and the active filters", () => {
-    expect(blogHref()).toBe("/articles");
-    expect(blogHref({ category: "Definitions" })).toBe("/articles?category=Definitions");
-    expect(blogHref({ tag: "ai answers", cursor: "cursor-2" })).toBe("/articles?tag=ai+answers&cursor=cursor-2");
+    expect(blogHref()).toBe("/blog");
+    expect(blogHref({ category: "Definitions" })).toBe("/blog?category=Definitions");
+    expect(blogHref({ tag: "ai answers", cursor: "cursor-2" })).toBe("/blog?tag=ai+answers&cursor=cursor-2");
   });
 });

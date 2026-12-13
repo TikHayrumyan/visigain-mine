@@ -8,7 +8,7 @@ export const ASSISTANTS = [
 
 /** Columns follow the assistants: ChatGPT, Gemini, Perplexity, AI Overview. */
 export const QUESTIONS: { question: string; named: readonly boolean[] }[] = [
-  { question: "What is the best med spa in Torrance?", named: [true, false, true, true] },
+  { question: "Which med spa in Torrance do people recommend?", named: [true, false, true, true] },
   { question: "Who should I see for Botox in Torrance?", named: [true, true, true, true] },
   { question: "Where should I get lip filler in Torrance?", named: [false, false, true, true] },
   { question: "Where should I go for laser hair removal in Torrance?", named: [true, false, true, true] },
@@ -16,10 +16,10 @@ export const QUESTIONS: { question: string; named: readonly boolean[] }[] = [
 
 /** Bar lengths are the design's pixels on a 396px track, not the count divided by 32. */
 export const LEADERBOARD = [
-  { name: "Skin Works Medical Spa · you", count: 25, yours: true, bar: 328 },
-  { name: "HoneMD Med Spa Torrance", count: 5, yours: false, bar: 66 },
-  { name: "South Bay Med Spa", count: 5, yours: false, bar: 66 },
-  { name: "The Spa at South Bay Plastic Surgeons", count: 4, yours: false, bar: 53 },
+  { name: "Silverleaf Medical Spa · you", count: 25, yours: true, bar: 328 },
+  { name: "Harbor Glow Aesthetics", count: 5, yours: false, bar: 66 },
+  { name: "Seacliff Med Spa", count: 5, yours: false, bar: 66 },
+  { name: "Bayside Skin Studio", count: 4, yours: false, bar: 53 },
 ] as const;
 
 export const BAR_TRACK = 396;

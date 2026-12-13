@@ -4,14 +4,13 @@ import { Faq } from "@/components/home/faq/faq";
 import { PRICING_QUESTIONS } from "@/components/home/faq/questions";
 import { Included } from "@/components/pricing/included";
 import { PricingHero } from "@/components/pricing/pricing-hero";
-import { Refunds } from "@/components/pricing/refunds";
 import { livePricing } from "@/lib/api/pricing";
 
 export const metadata: Metadata = {
   title: "Pricing · Visigain",
 };
 
-/** Plans, what each one includes, the refund rules, and the pricing questions. */
+/** Plans, what each one includes, and the pricing questions. */
 export default async function PricingPage() {
   const pricing = await livePricing();
 
@@ -19,7 +18,6 @@ export default async function PricingPage() {
     <>
       <PricingHero pricing={pricing} />
       <Included prices={pricing ?? undefined} />
-      <Refunds />
       <Faq
         questions={pricing?.questions ?? PRICING_QUESTIONS}
         heading="Questions about pricing"

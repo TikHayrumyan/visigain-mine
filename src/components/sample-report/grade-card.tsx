@@ -23,7 +23,7 @@ export function GradeCard({ report }: { report: SampleReportView }) {
         <h2 className="font-display text-headline-s text-fg">Visibility Grade</h2>
         <div className="flex items-center gap-3.5">
           <span
-            className={`grid size-hero place-items-center rounded-2xl font-display text-[32px] leading-9 tracking-[-0.03em] text-ink ${letterTone(report.letter)}`}
+            className={`grid size-hero place-items-center rounded-2xl font-display text-[48px] leading-none tracking-[-0.03em] text-ink ${letterTone(report.letter)}`}
           >
             {report.letter}
           </span>

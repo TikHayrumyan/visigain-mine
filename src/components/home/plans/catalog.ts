@@ -1,4 +1,4 @@
-import { BUY_REPORT, CONTACT, FREE_SCAN, START_MONITORING } from "@/config/navigation";
+import { BOOK_CALL, BUY_REPORT, FREE_SCAN, START_MONITORING } from "@/config/navigation";
 
 export type Plan = {
   tag: string;
@@ -40,7 +40,7 @@ export const PLANS: readonly Plan[] = [
       "What to do first, and why",
       "Credit toward Monitoring or services for 14 days",
     ],
-    cta: "Get the report",
+    cta: "Get The Report",
     href: BUY_REPORT,
     highlighted: false,
   },
@@ -52,7 +52,7 @@ export const PLANS: readonly Plan[] = [
     note: "a month",
     figure: "price",
     features: ["Weekly checks", "Alerts when something changes", "Monthly progress report"],
-    cta: "Start monitoring",
+    cta: "Start Monitoring",
     href: START_MONITORING,
     highlighted: true,
   },
@@ -60,11 +60,11 @@ export const PLANS: readonly Plan[] = [
     tag: "Done for you",
     tagTone: "neutral",
     name: "Growth retainer",
-    price: "By proposal",
+    price: "Custom",
     figure: "proposal",
-    features: ["We make the fixes", "Monthly strategy call", "Grade tracked every week"],
-    cta: "Book a call",
-    href: CONTACT.href,
+    features: ["We do the fixes for you", "Monthly strategy call", "Everything in Monitoring included"],
+    cta: "Book A Call",
+    href: BOOK_CALL,
     highlighted: false,
   },
 ];
@@ -83,7 +83,7 @@ const API_PRICE = {
   Monitoring: "monitoring",
 } as const;
 
-/** Swaps the three priced cards. Growth retainer stays "By proposal". */
+/** Swaps the three priced cards. Growth stays "Custom". */
 export function withApiPrices(
   plans: readonly Plan[],
   prices: { free: string; fullReport: string; monitoring: string },

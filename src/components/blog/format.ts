@@ -44,5 +44,5 @@ export function blogHref(query: { category?: string; tag?: string; cursor?: stri
 
   const text = params.toString();
 
-  return text ? `/articles?${text}` : "/articles";
+  return text ? `/blog?${text}` : "/blog";
 }

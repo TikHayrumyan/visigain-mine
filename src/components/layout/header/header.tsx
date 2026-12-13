@@ -55,7 +55,7 @@ export function Header() {
           </p>
           <div className="mt-auto flex flex-col items-center gap-3 px-6 pt-4 pb-6">
             <FreeScanLink className="h-13 w-full" />
-            <p className="text-body-s text-muted">Free · No call · Results in about 15 minutes</p>
+            <p className="text-body-s text-muted">Free · No Credit Card · Results in about 15 minutes</p>
           </div>
         </MobileMenu>
       </div>

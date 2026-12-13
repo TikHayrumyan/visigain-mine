@@ -11,7 +11,7 @@ import { Cta } from "@/components/home/cta/cta";
 import { articleBySlug, articleSlug } from "@/lib/api/articles";
 import { wordingSentence } from "@/lib/api/wording";
 
-export async function generateMetadata({ params }: PageProps<"/articles/[slug]">): Promise<Metadata> {
+export async function generateMetadata({ params }: PageProps<"/blog/[slug]">): Promise<Metadata> {
   const { slug } = await params;
 
   if (!articleSlug(slug)) return { title: "Blog · Visigain" };
@@ -26,8 +26,8 @@ export async function generateMetadata({ params }: PageProps<"/articles/[slug]">
   };
 }
 
-/** One piece. The address is `/articles/{slug}`. */
-export default async function BlogArticlePage({ params }: PageProps<"/articles/[slug]">) {
+/** One piece. The address is `/blog/{slug}`. */
+export default async function BlogArticlePage({ params }: PageProps<"/blog/[slug]">) {
   const { slug } = await params;
 
   if (!articleSlug(slug)) notFound();
@@ -45,7 +45,7 @@ export default async function BlogArticlePage({ params }: PageProps<"/articles/[
         <BlogNoticeBlock
           title="The piece didn’t load."
           text={sentence}
-          action={{ href: "/articles", label: "Back to the blog" }}
+          action={{ href: blogHref(), label: "Back to the blog" }}
         />
         <Cta />
       </>

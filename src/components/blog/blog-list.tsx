@@ -12,7 +12,7 @@ function one(value: string | string[] | undefined): string | undefined {
  * The list. A failed read stays in this section: the hero and the closing scan are already on the page.
  * Timeout, a non-OK response, and a body we cannot read are the same expected failure.
  */
-export async function BlogList({ searchParams }: { searchParams: PageProps<"/articles">["searchParams"] }) {
+export async function BlogList({ searchParams }: { searchParams: PageProps<"/blog">["searchParams"] }) {
   const params = await searchParams;
   const query: ArticleQuery = articleQuery({
     cursor: one(params.cursor),

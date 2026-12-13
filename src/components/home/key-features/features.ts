@@ -1,11 +1,11 @@
 export type Feature = {
-  title: string
-  body: string
-  icon: "grid" | "pin" | "chat" | "search" | "check" | "mail"
+  title: string;
+  body: string;
+  icon: "grid" | "pin" | "chat" | "search" | "check" | "mail";
   /** Visual sits on the left on a wide screen. */
-  visualFirst?: boolean
-  link?: { label: string; href: string }
-}
+  visualFirst?: boolean;
+  link?: { label: string; href: string };
+};
 
 export const FEATURES: Feature[] = [
   {
@@ -21,11 +21,11 @@ export const FEATURES: Feature[] = [
   },
   {
     title: "Reviews and replies",
-    body: "Your rating, new reviews and how many you’ve answered.",
+    body: "Your rating, new reviews and how many you’ve answered. Plus, the ability to reply to reviews in the dashboard.",
     icon: "chat",
   },
   {
-    title: "Citations across 36 directories",
+    title: "Citations across dozens of directories",
     body: "Where you’re listed, where you’re missing, and where your details don’t match.",
     icon: "search",
     visualFirst: true,
@@ -38,8 +38,8 @@ export const FEATURES: Feature[] = [
   },
   {
     title: "Weekly checks, instant alerts",
-    body: "A full re-check every week, a quick check every day, and an alert at once if your site or booking link breaks.",
+    body: "A full re-check every week, a quick check every day, and important alerts",
     icon: "mail",
     visualFirst: true,
   },
-]
+];

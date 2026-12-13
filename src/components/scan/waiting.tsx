@@ -4,22 +4,30 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useEffectEvent, useState } from "react";
 import { HeroSurface } from "@/components/home/hero/hero-surface";
 import styles from "@/components/home/hero/hero.module.css";
+import { ExpiredLinkView } from "@/components/scan/expired-link-view";
 import { scanCardSchema, type ScanCard } from "@/lib/api/scan-card";
 
-const STEP = 18;
-
-/** Step 2. A token polls the grade. Without one, the bar is only this page's timer. */
-export function Waiting() {
+/** Step 2. A token polls the grade. A missing grade shows the expired-link sentence. */
+export function Waiting({ expiredMessage, expiredLabel }: { expiredMessage: string; expiredLabel: string }) {
   const token = useSearchParams().get("token");
 
-  if (token) return <LiveWaiting token={token} />;
+  if (!token) return <ExpiredLinkView message={expiredMessage} label={expiredLabel} />;
 
-  return <DemoWaiting />;
+  return <LiveWaiting token={token} expiredMessage={expiredMessage} expiredLabel={expiredLabel} />;
 }
 
-function LiveWaiting({ token }: { token: string }) {
+function LiveWaiting({
+  token,
+  expiredMessage,
+  expiredLabel,
+}: {
+  token: string;
+  expiredMessage: string;
+  expiredLabel: string;
+}) {
   const router = useRouter();
   const [card, setCard] = useState<ScanCard | null>(null);
+  const [expired, setExpired] = useState(false);
   const polling = card?.polling ?? true;
   const waitMs = card?.waitMs ?? 30_000;
 
@@ -27,6 +35,10 @@ function LiveWaiting({ token }: { token: string }) {
     const response = await fetch(`/api/v1/scans/${encodeURIComponent(token)}`, {
       headers: { accept: "application/json" },
     });
+    if (response.status === 404 || response.status === 410) {
+      setExpired(true);
+      return;
+    }
     if (!response.ok) return;
     const parsed = scanCardSchema.safeParse(await response.json());
     if (!parsed.success) return;
@@ -42,14 +54,16 @@ function LiveWaiting({ token }: { token: string }) {
   });
 
   useEffect(() => {
-    if (!polling) return;
+    if (!polling || expired) return;
     const started = window.setTimeout(() => void load(), 0);
     const timer = window.setInterval(() => void load(), waitMs);
     return () => {
       window.clearTimeout(started);
       window.clearInterval(timer);
     };
-  }, [polling, token, waitMs]);
+  }, [polling, expired, token, waitMs]);
+
+  if (expired) return <ExpiredLinkView message={expiredMessage} label={expiredLabel} />;
 
   return (
     <WaitingLayout
@@ -59,34 +73,6 @@ function LiveWaiting({ token }: { token: string }) {
       steps={card?.steps ?? []}
       queue={card?.queue ?? null}
       onRefresh={() => void read()}
-    />
-  );
-}
-
-function DemoWaiting() {
-  const website = useSearchParams().get("website") || "skinworksmed.com";
-  const router = useRouter();
-  const [progress, setProgress] = useState(8);
-
-  useEffect(() => {
-    if (progress >= 100) {
-      const timer = window.setTimeout(() => {
-        router.push(`/scan/result?website=${encodeURIComponent(website)}`);
-      }, 400);
-      return () => window.clearTimeout(timer);
-    }
-    const timer = window.setTimeout(() => setProgress((value) => Math.min(100, value + STEP)), 1600);
-    return () => window.clearTimeout(timer);
-  }, [progress, router, website]);
-
-  return (
-    <WaitingLayout
-      title={`Grading ${website}`}
-      message="Waiting for a free measuring slot…"
-      progress={progress}
-      steps={[]}
-      queue={null}
-      onRefresh={() => setProgress((value) => Math.min(100, value + STEP))}
     />
   );
 }

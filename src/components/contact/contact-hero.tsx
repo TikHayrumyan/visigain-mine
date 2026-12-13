@@ -1,6 +1,5 @@
 import Image from "next/image";
 import { HeroSurface } from "@/components/home/hero/hero-surface";
-import { LosAngelesTime } from "./los-angeles-time";
 
 const TITLE = "Contact";
 
@@ -46,12 +45,8 @@ export function ContactHero() {
           <p className="faq-subtitle flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-label-m text-muted lg:shrink-0 lg:flex-nowrap">
             <span className="inline-flex items-center gap-2.5">
               <Image src="/icons/contact-live.svg" alt="" width={16} height={16} />
-              Usually replies within 1 business day
-              <span className="opacity-50" aria-hidden>
-                ·
-              </span>
+              Response usually within 1 business day
             </span>
-            <LosAngelesTime />
           </p>
         </div>
       </div>

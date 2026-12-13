@@ -29,7 +29,7 @@ function Reveal({ children, className, delay = 0 }: { children: ReactNode; class
 function Card({ card }: { card: BlogCard }) {
   return (
     <Link
-      href={`/articles/${card.slug}`}
+      href={`/blog/${card.slug}`}
       className={`group flex rounded-panel-sm border border-line bg-surface no-underline transition-colors duration-300 ease-reveal hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${
         card.featured
           ? "flex-col gap-6 p-6 lg:flex-row lg:items-end lg:justify-between lg:p-8"
@@ -75,14 +75,13 @@ export function BlogIndex({
       <div className="mx-auto flex w-full max-w-360 flex-col gap-10 px-5 lg:gap-12 lg:px-30">
         <Reveal className="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
           <div className="flex flex-col gap-4">
-            <p className="font-display text-title-s text-muted">The writing</p>
+            <p className="font-display text-title-s text-muted">Latest articles</p>
             <h2 id="blog-writing" className="font-display text-headline-m text-fg lg:w-140 lg:text-headline-l">
-              Notes and definitions.
+              Guides, tips and plain answers
             </h2>
           </div>
           <p className="text-body-l text-muted lg:w-124 lg:py-2">
-            How a local business shows up, and what the Visibility Grade is measuring. A piece appears here when it is
-            published.
+            How local businesses show up in search, on maps, in reviews and in AI answers, and what to do about it.
           </p>
         </Reveal>
 
