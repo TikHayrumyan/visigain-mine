@@ -16,7 +16,15 @@ const PRICING_OUTLINE =
   "inline-flex h-12 w-full items-center justify-center rounded-button border border-ink bg-surface text-body-l text-fg no-underline transition-colors duration-300 ease-reveal hover:border-green hover:bg-green hover:text-ink focus-visible:bg-surface-subtle focus-visible:outline-none";
 
 /** Four plans. The cards arrive left to right when the section enters the screen. */
-export function Plans({ plans = PLANS, bare = false }: { plans?: readonly Plan[]; bare?: boolean }) {
+export function Plans({
+  plans = PLANS,
+  bare = false,
+  intro = "Start free. Get the Full Report when you want every fix, Monitoring to track it every week, or Growth if you'd like us to do the work.",
+}: {
+  plans?: readonly Plan[];
+  bare?: boolean;
+  intro?: string;
+}) {
   const row = (
     <div className="flex w-full flex-col gap-3 lg:flex-row lg:items-stretch lg:gap-5">
       {plans.map((plan, index) => (
@@ -34,9 +42,7 @@ export function Plans({ plans = PLANS, bare = false }: { plans?: readonly Plan[]
           <h2 className="w-64 font-display text-headline-m text-fg lg:w-auto lg:text-headline-l">
             Pick how far you want to go
           </h2>
-          <p className="text-body-l text-muted lg:w-132">
-            Start free. Upgrade when you want the full report or someone to do the work.
-          </p>
+          <p className="text-body-l text-muted lg:w-132">{intro}</p>
         </div>
         {row}
       </div>

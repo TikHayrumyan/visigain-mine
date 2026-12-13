@@ -5,7 +5,17 @@ import { ProductPreview } from "./product-preview";
 import { ScanForm } from "./scan-form";
 
 /** The home page's hero: the dark dotted panel (under the header) with the pitch, the scan form and the product. */
-export function Hero({ search }: { search: PlaceSearchSettings }) {
+export function Hero({
+  search,
+  badge,
+  title,
+  lead,
+}: {
+  search: PlaceSearchSettings;
+  badge: string;
+  title: string;
+  lead: string;
+}) {
   return (
     <HeroSurface
       aria-labelledby="hero-title"
@@ -18,15 +28,12 @@ export function Hero({ search }: { search: PlaceSearchSettings }) {
       >
         <p className="inline-flex items-center gap-1.5 rounded-pill border border-line bg-surface py-1.5 pr-3.25 pl-2.5 text-label-m">
           <Image src="/icons/map-pin-area.svg" alt="Map pin area icon" width={16} height={16} />
-          For local businesses in Los Angeles
+          {badge}
         </p>
         <h1 id="hero-title" className="font-display text-display-s lg:text-display-m">
-          Know how visible you are. Then fix it.
+          {title}
         </h1>
-        <p className="text-body-l text-muted lg:max-w-155">
-          Your Visibility Grade, A to F, across Google, AI assistants and your own website. The three fixes that matter
-          most, and how you compare with the businesses Google shows first.
-        </p>
+        <p className="text-body-l text-muted lg:max-w-155">{lead}</p>
         <ScanForm search={search} />
         <p className="text-body-s text-faint lg:whitespace-nowrap">
           Free · No Credit Card · No access to your accounts · Results in about 15 minutes

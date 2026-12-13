@@ -15,30 +15,62 @@ import { Faq } from "@/components/home/faq/faq";
 import { faqQuestions } from "@/components/home/faq/faq-answer";
 import { liveFaq } from "@/lib/api/faq";
 import { Cta } from "@/components/home/cta/cta";
+import { wording, wordingEntries } from "@/lib/api/wording";
 import { WhoItsFor } from "@/components/home/who-its-for/who-its-for";
 import { YouVsTop } from "@/components/home/you-vs-top/you-vs-top";
 
 export default async function HomePage() {
-  const [search, pricing, audience, testimonials, scores, faq] = await Promise.all([
+  const [search, pricing, audience, testimonials, scores, faq, entries] = await Promise.all([
     placeSearchSettings(),
     livePricing(),
     whoItsForContent(),
     loadTestimonials(),
     loadReviewScores(),
     liveFaq("homepage"),
+    wordingEntries("site"),
   ]);
 
   return (
     <>
-      <Hero search={search} />
+      <Hero
+        search={search}
+        badge={wording(
+          entries,
+          "site.home_brand.for_local_businesses",
+          "For local businesses across the United States",
+        )}
+        title={wording(
+          entries,
+          "site.home_brand.know_how_visible_you_are_then",
+          "Make your business visible in search and AI. Start free.",
+        )}
+        lead={wording(
+          entries,
+          "site.home_brand.your_visibility_grade_a_to_f",
+          "Your Visibility Grade, A to F, across Google, AI assistants and your own website, with your biggest finding and your easiest win. The Full Report adds every fix, in order, and how you compare with the businesses Google shows first.",
+        )}
+      />
       <ReviewRatings ratings={reviewRatings(scores).filter((rating) => rating.reviewCount > 0)} />
       <YouVsTop />
       <WhoItsFor content={audience} />
       <AiVisibility />
       <KeyFeatures />
       {testimonials.length > 0 ? <Testimonials items={testimonials} /> : null}
-      <HowItWorks />
-      <Plans plans={pricing ? withApiPrices(PLANS, pricing) : PLANS} />
+      <HowItWorks
+        measure={wording(
+          entries,
+          "site.home.we_check_your_business_against_the",
+          "We check how your business shows up in search, on maps, in reviews and in AI answers. It takes about 15 minutes.",
+        )}
+      />
+      <Plans
+        plans={pricing ? withApiPrices(PLANS, pricing) : PLANS}
+        intro={wording(
+          entries,
+          "site.home_brand.start_free_upgrade_when_you_want",
+          "Start free. Get the Full Report when you want every fix, Monitoring to track it every week, or Growth if you'd like us to do the work.",
+        )}
+      />
       <Faq questions={faqQuestions(faq ?? [])} />
       <Cta search={search} />
     </>

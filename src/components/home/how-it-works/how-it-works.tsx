@@ -134,7 +134,6 @@ const STEPS = [
   },
   {
     title: "We measure it against our standard",
-    body: "We check your business against the free part of Visigain’s standard. It usually takes about 15 minutes.",
   },
   {
     title: "You get your grade by email",
@@ -143,7 +142,7 @@ const STEPS = [
 ] as const;
 
 /** Three steps. Each demo loops while the section is on screen; reduced motion keeps the still frame. */
-export function HowItWorks() {
+export function HowItWorks({ measure }: { measure: string }) {
   const section = useRef<HTMLElement>(null);
   const onScreen = useOnScreen(section);
   const reduceMotion = useReducedMotion();
@@ -158,7 +157,7 @@ export function HowItWorks() {
           <Step number="1" title={STEPS[0].title} body={STEPS[0].body}>
             <FindDemo phase={shown} />
           </Step>
-          <Step number="2" title={STEPS[1].title} body={STEPS[1].body}>
+          <Step number="2" title={STEPS[1].title} body={measure}>
             <MeasureDemo phase={shown} />
           </Step>
           <Step number="3" title={STEPS[2].title} body={STEPS[2].body}>
