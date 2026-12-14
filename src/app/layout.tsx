@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { cookies, headers } from "next/headers";
 import localFont from "next/font/local";
 import "./globals.css";
+import { ClickTracker } from "@/components/layout/click-tracker";
 import { CookieBanner } from "@/components/layout/cookie-banner";
 import { Footer } from "@/components/layout/footer/footer";
 import { Header } from "@/components/layout/header/header";
@@ -11,7 +12,7 @@ import { VisitMemory } from "@/components/layout/visit-memory";
 import { APP_HOST } from "@/config/navigation";
 import { companyFacts } from "@/lib/api/about";
 import { liveLegalNotice } from "@/lib/api/legal";
-import { hasNoticeChoice, NOTICE_COOKIE } from "@/lib/consent";
+import { hasNoticeChoice, noticeChoice, NOTICE_COOKIE } from "@/lib/consent";
 import { BRAND } from "@/styles/tokens";
 
 /** Geist, the text face (400 body, 500 labels and buttons), self-hosted from @fontsource. */
@@ -88,11 +89,14 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   ]);
   const gpc = headerList.get("sec-gpc") === "1";
   const showNotice = notice !== null && !hasNoticeChoice(jar.get(NOTICE_COOKIE)?.value, notice.version);
+  const analyticsAllowed =
+    notice !== null && noticeChoice(jar.get(NOTICE_COOKIE)?.value, notice.version) === "agree" && !gpc;
 
   return (
     <html lang="en" className={`${geist.variable} ${poppins.variable}`} data-theme="light">
       <body className="min-h-dvh bg-bg text-fg antialiased">
         <SiteJsonLd />
+        <ClickTracker allowed={analyticsAllowed} gpc={gpc} />
         <VisitMemory />
         <TopBar />
         <div className="relative">

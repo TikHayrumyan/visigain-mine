@@ -17,6 +17,7 @@ import { motion, useMotionValue } from "motion/react";
 
 import { PRIMARY_BUTTON } from "@/components/ui/button-styles";
 import { FREE_SCAN } from "@/config/navigation";
+import { trackProps, type TrackClick } from "@/lib/track";
 import { PLACE_SEARCH_DEFAULTS, type PlaceSearchSettings, type PlaceSuggestion } from "@/lib/api/places";
 import { usePlaceSearch } from "./use-place-search";
 
@@ -28,6 +29,7 @@ type ScanFormProps = {
   variant?: Variant;
   animate?: boolean;
   search?: PlaceSearchSettings;
+  track?: TrackClick;
 };
 
 type SuggestionProps = {
@@ -215,7 +217,7 @@ function useDemo(running: boolean) {
   };
 }
 
-export function ScanForm({ variant = "hero", animate = false, search = PLACE_SEARCH_DEFAULTS }: ScanFormProps) {
+export function ScanForm({ variant = "hero", animate = false, search = PLACE_SEARCH_DEFAULTS, track }: ScanFormProps) {
   const router = useRouter();
   const listId = useId();
   const fieldRef = useRef<HTMLDivElement>(null);
@@ -492,6 +494,7 @@ export function ScanForm({ variant = "hero", animate = false, search = PLACE_SEA
           type="submit"
           onPointerDown={onPointerDown}
           onClick={onClick}
+          {...(track ? trackProps(track) : {})}
           className={`${PRIMARY_BUTTON} mt-2.5 h-13 w-full cursor-pointer px-6 lg:absolute lg:right-1.5 lg:bottom-1.5 lg:z-30 lg:mt-0 lg:h-12 lg:w-auto`}
           style={{ scale: demoRunning ? demo.scale : 1 }}
         >

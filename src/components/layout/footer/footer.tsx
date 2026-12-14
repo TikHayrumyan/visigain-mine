@@ -4,6 +4,16 @@ import Link from "next/link";
 import { Fragment } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { COMPANY, FOOTER_COLUMNS, LEGAL_LINKS } from "@/config/navigation";
+import { trackProps, type TrackClick } from "@/lib/track";
+
+const FOOTER_TRACK: Record<string, TrackClick> = {
+  "Free Scan": { id: "footer_free_scan", location: "footer" },
+  "Sample Report": { id: "footer_sample_report", location: "footer" },
+  Pricing: { id: "footer_pricing", location: "footer" },
+  Contact: { id: "footer_contact", location: "footer" },
+  Blog: { id: "footer_articles", location: "footer" },
+  FAQ: { id: "footer_faq", location: "footer" },
+};
 import { LogoLink } from "../logo-link";
 
 /** The footer fades in over the last 0.7s of the homepage timeline (44.3–45.0s). */
@@ -11,11 +21,7 @@ const REVEAL_SECONDS = 0.7;
 const REVEAL_EASE = [0, 0, 0.58, 1] as const;
 
 /** The dark footer on every page. It stays dark in both themes. */
-export function Footer({
-  company = COMPANY,
-}: {
-  company?: { legalName: string; address: string; email: string };
-}) {
+export function Footer({ company = COMPANY }: { company?: { legalName: string; address: string; email: string } }) {
   const reduceMotion = useReducedMotion();
 
   return (
@@ -34,11 +40,20 @@ export function Footer({
             {FOOTER_COLUMNS.map((column) => (
               <div key={column.title} className="flex flex-col gap-3">
                 <p className="text-label-s text-faint">{column.title}</p>
-                {column.links.map((link) => (
-                  <Link key={link.label} href={link.href} className="text-label-m text-fg no-underline hover:underline">
-                    {link.label}
-                  </Link>
-                ))}
+                {column.links.map((link) => {
+                  const track = FOOTER_TRACK[link.label];
+
+                  return (
+                    <Link
+                      key={link.label}
+                      href={link.href}
+                      className="text-label-m text-fg no-underline hover:underline"
+                      {...(track ? trackProps(track) : {})}
+                    >
+                      {link.label}
+                    </Link>
+                  );
+                })}
               </div>
             ))}
           </div>

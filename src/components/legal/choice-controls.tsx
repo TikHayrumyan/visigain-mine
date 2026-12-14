@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { OUTLINE_LINK, PRIMARY_BUTTON } from "@/components/ui/button-styles";
 import { choiceView, type StoredChoice } from "@/lib/legal/choices";
-import { NOTICE_CHOICE_EVENT } from "@/lib/consent";
+import { NOTICE_CHOICE_EVENT, publishAnalyticsChoice } from "@/lib/consent";
 
 function sharingStatus(
   sharing: ReturnType<typeof choiceView>["sharing"],
@@ -85,6 +85,7 @@ export function ChoiceControls({
 
       setChoice(event);
       setPending(null);
+      publishAnalyticsChoice(event === "agree" && !gpc);
       window.dispatchEvent(new Event(NOTICE_CHOICE_EVENT));
       router.refresh();
     } catch {
@@ -94,7 +95,7 @@ export function ChoiceControls({
   }
 
   return (
-    <div className="flex max-w-200 flex-col gap-4">
+    <div data-privacy-control="" className="flex max-w-200 flex-col gap-4">
       <article className="flex flex-col gap-2 rounded-panel-sm border border-line bg-surface p-6 lg:p-8">
         <h2 className="font-display text-title-l text-fg">{gpcLabel}</h2>
         <p className="text-body-l text-muted">{gpc ? gpcDetected : gpcClear}</p>

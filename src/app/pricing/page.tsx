@@ -24,7 +24,7 @@ export default async function PricingPage() {
         heading="Questions about pricing"
         action={{ href: "/faq", label: "All questions" }}
       />
-      <Cta />
+      <Cta track={{ id: "pricing_band_get_grade", location: "body" }} />
     </>
   );
 }

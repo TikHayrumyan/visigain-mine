@@ -2,10 +2,16 @@ import Image from "next/image";
 import Link from "next/link";
 import { FreeScanLink } from "@/components/ui/free-scan-link";
 import { LOGIN, MOBILE_NAV } from "@/config/navigation";
+import { trackProps, type TrackClick } from "@/lib/track";
 import { LogoLink } from "../logo-link";
 import { CompactHeader } from "./compact-header";
 import { MainNav } from "./main-nav";
 import { MenuButton, MobileMenu } from "./mobile-menu";
+
+const MOBILE_TRACK: Record<string, TrackClick> = {
+  "/#how-it-works": { id: "nav_how_it_works", location: "nav" },
+  "/pricing": { id: "nav_pricing", location: "nav" },
+};
 
 /**
  * The header: transparent, laid over the top of every page's dark hero (so it is dark-themed too). Wide screen: the
@@ -34,17 +40,22 @@ export function Header() {
           </div>
           <nav aria-label="Main">
             <ul className="px-6 pt-6">
-              {MOBILE_NAV.map((link) => (
-                <li key={link.href}>
-                  <Link
-                    href={link.href}
-                    className="flex h-16 items-center justify-between text-headline-s text-fg no-underline"
-                  >
-                    {link.label}
-                    <Image src="/icons/arrow-right.svg" alt="" width={20} height={20} />
-                  </Link>
-                </li>
-              ))}
+              {MOBILE_NAV.map((link) => {
+                const track = MOBILE_TRACK[link.href];
+
+                return (
+                  <li key={link.href}>
+                    <Link
+                      href={link.href}
+                      className="flex h-16 items-center justify-between text-headline-s text-fg no-underline"
+                      {...(track ? trackProps(track) : {})}
+                    >
+                      {link.label}
+                      <Image src="/icons/arrow-right.svg" alt="" width={20} height={20} />
+                    </Link>
+                  </li>
+                );
+              })}
             </ul>
           </nav>
           <p className="flex gap-2 px-6 pt-5 text-label-m">
@@ -54,7 +65,7 @@ export function Header() {
             </Link>
           </p>
           <div className="mt-auto flex flex-col items-center gap-3 px-6 pt-4 pb-6">
-            <FreeScanLink className="h-13 w-full" />
+            <FreeScanLink className="h-13 w-full" track={{ id: "nav_phone_get_grade", location: "nav" }} />
             <p className="text-body-s text-muted">Free · No Credit Card · Results in about 15 minutes</p>
           </div>
         </MobileMenu>

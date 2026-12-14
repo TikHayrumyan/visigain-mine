@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { PLACE_SEARCH_DEFAULTS, type PlaceSearchSettings } from "@/lib/api/places";
+import type { TrackClick } from "@/lib/track";
 import { ScanForm } from "../hero/scan-form";
 import { HeroSurface } from "../hero/hero-surface";
 
@@ -11,10 +12,13 @@ function useOnScreen(ref: RefObject<HTMLElement | null>) {
   useEffect(() => {
     const element = ref.current;
     if (!element) return;
-    const observer = new IntersectionObserver((entries) => {
-      const entry = entries[0];
-      if (entry) setOn(entry.isIntersecting);
-    }, { threshold: 0.35 });
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (entry) setOn(entry.isIntersecting);
+      },
+      { threshold: 0.35 },
+    );
     observer.observe(element);
     return () => observer.disconnect();
   }, [ref]);
@@ -22,7 +26,7 @@ function useOnScreen(ref: RefObject<HTMLElement | null>) {
 }
 
 /** The closing panel: the same dotted field as the hero, a scan, and the rank-tracking screen. */
-export function Cta({ search = PLACE_SEARCH_DEFAULTS }: { search?: PlaceSearchSettings }) {
+export function Cta({ search = PLACE_SEARCH_DEFAULTS, track }: { search?: PlaceSearchSettings; track?: TrackClick }) {
   const section = useRef<HTMLElement>(null);
   const onScreen = useOnScreen(section);
 
@@ -39,7 +43,7 @@ export function Cta({ search = PLACE_SEARCH_DEFAULTS }: { search?: PlaceSearchSe
             <h2 id="cta-title" className="font-display text-headline-m text-fg lg:w-140 lg:text-headline-l">
               See your grade before your competitors do.
             </h2>
-            <ScanForm variant="cta" animate={onScreen} search={search} />
+            <ScanForm variant="cta" animate={onScreen} search={search} track={track} />
           </div>
           <div className="relative mt-8 h-75 overflow-hidden lg:mx-auto lg:mt-16 lg:h-103.75 lg:w-250">
             <div className="absolute top-0 left-2 w-250 origin-top-left scale-[0.55] lg:left-0 lg:scale-100">

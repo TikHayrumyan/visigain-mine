@@ -2,6 +2,7 @@ import Link from "next/link";
 import { HeroSurface } from "@/components/home/hero/hero-surface";
 import { PRIMARY_BUTTON } from "@/components/ui/button-styles";
 import { FREE_SCAN } from "@/config/navigation";
+import { trackProps } from "@/lib/track";
 
 /** The closing card. The dotted field is the hero's, and it is not the page hero the compact header watches. */
 export function OwnGrade() {
@@ -25,7 +26,11 @@ export function OwnGrade() {
             A Full Report lists every finding, each with its evidence and its exact fix.
           </p>
         </div>
-        <Link href={FREE_SCAN.href} className={`${PRIMARY_BUTTON} h-12 w-full px-6 lg:w-auto`}>
+        <Link
+          href={FREE_SCAN.href}
+          className={`${PRIMARY_BUTTON} h-12 w-full px-6 lg:w-auto`}
+          {...trackProps({ id: "sample_report_get_grade", location: "report_page" })}
+        >
           {FREE_SCAN.label}
         </Link>
       </div>

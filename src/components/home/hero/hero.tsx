@@ -4,6 +4,8 @@ import { HeroSurface } from "./hero-surface";
 import { ProductPreview } from "./product-preview";
 import { ScanForm } from "./scan-form";
 
+const HERO_TRACK = { id: "hero_get_grade", location: "hero" } as const;
+
 /** The home page's hero: the dark dotted panel (under the header) with the pitch, the scan form and the product. */
 export function Hero({
   search,
@@ -34,7 +36,7 @@ export function Hero({
           {title}
         </h1>
         <p className="text-body-l text-muted lg:max-w-155">{lead}</p>
-        <ScanForm search={search} />
+        <ScanForm search={search} track={HERO_TRACK} />
         <p className="text-body-s text-faint lg:whitespace-nowrap">
           Free · No Credit Card · No access to your accounts · Results in about 15 minutes
         </p>

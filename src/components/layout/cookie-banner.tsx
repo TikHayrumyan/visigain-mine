@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { OUTLINE_LINK, PRIMARY_BUTTON } from "@/components/ui/button-styles";
-import { NOTICE_CHOICE_EVENT } from "@/lib/consent";
+import { NOTICE_CHOICE_EVENT, publishAnalyticsChoice } from "@/lib/consent";
 
 const EASE = [0, 0, 0.58, 1] as const;
 const reported = new Set<string>();
@@ -133,8 +133,10 @@ export function CookieBanner({
         body: JSON.stringify({ event, version }),
       });
 
-      if (response.ok) setOpen(false);
-      else setPending(null);
+      if (response.ok) {
+        setOpen(false);
+        publishAnalyticsChoice(event === "agree");
+      } else setPending(null);
     } catch {
       setPending(null);
     }
@@ -145,6 +147,7 @@ export function CookieBanner({
   return (
     <motion.div
       role="dialog"
+      data-privacy-control=""
       aria-labelledby="cookie-notice"
       className="fixed inset-x-2 bottom-2 z-30 lg:inset-x-5 lg:bottom-5"
       style={{ paddingBottom: "env(safe-area-inset-bottom)" }}

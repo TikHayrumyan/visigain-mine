@@ -4,7 +4,19 @@ import Image from "next/image";
 import Link from "next/link";
 import { motion, useReducedMotion } from "motion/react";
 import { PRIMARY_BUTTON } from "@/components/ui/button-styles";
+import { trackProps, type TrackClick } from "@/lib/track";
 import { PLANS, type Plan } from "./catalog";
+
+function trackSpread(track: TrackClick | undefined): Record<string, string> {
+  return track ? trackProps(track) : {};
+}
+
+const PRICING_TRACK: Record<string, TrackClick> = {
+  "Free Scan": { id: "pricing_get_grade", location: "pricing_table" },
+  "Full Visibility Grade Report": { id: "pricing_buy_full_report", location: "pricing_table", item: "full_report" },
+  Monitoring: { id: "pricing_buy_monitoring", location: "pricing_table", item: "monitoring" },
+  "Growth retainer": { id: "pricing_book_call", location: "pricing_table" },
+};
 
 /** Each card rises 36px and fades in over 0.75s, the next starting 0.08s later (34.6–35.3s). */
 const REVEAL_SECONDS = 0.75;
@@ -101,7 +113,11 @@ function PlanCard({ plan, index, bare }: { plan: Plan; index: number; bare: bool
           </li>
         ))}
       </ul>
-      <Link href={plan.href} className={ink ? `${PRIMARY_BUTTON} h-12 w-full` : PRICING_OUTLINE}>
+      <Link
+        href={plan.href}
+        className={ink ? `${PRIMARY_BUTTON} h-12 w-full` : PRICING_OUTLINE}
+        {...trackSpread(bare ? PRICING_TRACK[plan.name] : undefined)}
+      >
         {plan.cta}
       </Link>
     </motion.article>

@@ -82,7 +82,13 @@ export function ResultDetails({ grade }: { grade: LiveGrade }) {
       ) : null}
       {grade.forward ? (
         <article className="rounded-card-lg bg-surface p-5 lg:p-7">
-          <a href={grade.forward.mailto} className="text-label-l text-fg underline underline-offset-2">
+          <a
+            href={grade.forward.mailto}
+            className="text-label-l text-fg underline underline-offset-2"
+            data-track-event="forward_click"
+            data-track-id="result_page_forward"
+            data-track-location="result_page"
+          >
             {grade.forward.label}
           </a>
           {grade.forward.helper ? <p className="pt-2 text-body-m text-muted">{grade.forward.helper}</p> : null}

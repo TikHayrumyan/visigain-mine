@@ -77,7 +77,7 @@ export default async function HomePage() {
         )}
       />
       <Faq questions={faqQuestions(faq ?? [])} />
-      <Cta search={search} />
+      <Cta search={search} track={{ id: "home_band_get_grade", location: "body" }} />
     </>
   );
 }

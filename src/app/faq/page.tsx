@@ -18,7 +18,7 @@ export default async function FaqPage() {
     <>
       <FaqTitle />
       <Faq layout="stack" questions={questions} />
-      <Cta />
+      <Cta track={{ id: "faq_get_grade", location: "faq" }} />
     </>
   );
 }

@@ -17,7 +17,7 @@ export default async function AboutPage() {
     <>
       <AboutHero lead={about.lead} />
       <AboutBody about={about} />
-      <Cta />
+      <Cta track={{ id: "about_get_grade", location: "body" }} />
     </>
   );
 }

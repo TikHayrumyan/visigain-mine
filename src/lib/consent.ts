@@ -13,6 +13,13 @@ export const consentBodySchema = z.object({
 /** The privacy-choices page tells the open banner that this browser just answered. */
 export const NOTICE_CHOICE_EVENT = "vg-notice-choice";
 
+/** The click tracker starts or stops when this browser allows or refuses analytics. */
+export const ANALYTICS_CHOICE_EVENT = "vg-analytics-choice";
+
+export function publishAnalyticsChoice(allowed: boolean): void {
+  window.dispatchEvent(new CustomEvent(ANALYTICS_CHOICE_EVENT, { detail: { allowed } }));
+}
+
 export function hasNoticeChoice(value: string | undefined, version: string): boolean {
   return noticeChoice(value, version) !== null;
 }
