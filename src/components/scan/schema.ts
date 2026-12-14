@@ -35,6 +35,7 @@ export type GradeValues = {
   started: string;
   botToken: string;
   message: string;
+  heardFrom: string;
 };
 
 export type GradeState = {
@@ -67,6 +68,7 @@ const postedGradeSchema = z.object({
   started: z.string().trim().min(1).max(200),
   botToken: z.string(),
   message: z.string().max(200),
+  heardFrom: z.string().trim().max(40),
 });
 
 export function parseGrade(values: GradeValues): GradeValues | null {
@@ -94,6 +96,7 @@ export function gradeValues(formData: FormData): GradeValues {
     started: String(formData.get("started") ?? ""),
     botToken: readBotToken(formData),
     message: String(formData.get("message") ?? ""),
+    heardFrom: String(formData.get("heardFrom") ?? ""),
   };
 }
 

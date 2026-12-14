@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useActionState, useId, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { storedVisit } from "@/components/layout/visit-memory";
@@ -309,6 +310,8 @@ export function ScanForm({ draft }: { draft: GradeDraft }) {
           clearError("email");
         }}
       />
+
+      {draft.heardFrom ? <HeardFromSelect field={draft.heardFrom} /> : null}
 
       <div className="flex flex-col gap-1 py-1">
         <label className="flex cursor-pointer items-center gap-2">
@@ -869,6 +872,119 @@ function CategoryField({
         <p id="scan-category-error" className="text-body-s text-grade-f">
           {error}
         </p>
+      ) : null}
+    </div>
+  );
+}
+
+function HeardFromSelect({ field }: { field: NonNullable<GradeDraft["heardFrom"]> }) {
+  const listId = useId();
+  const [open, setOpen] = useState(false);
+  const [value, setValue] = useState("");
+  const [active, setActive] = useState(0);
+  const chosen = field.options.find((option) => option.value === value);
+  const border = open
+    ? "border-green"
+    : chosen
+      ? "border-line-darken focus:border-green"
+      : "[border-color:var(--color-line)] hover:border-line-darken focus:border-green";
+
+  function pick(next: string): void {
+    setValue(next);
+    setOpen(false);
+  }
+
+  function onKeyDown(event: KeyboardEvent<HTMLButtonElement>): void {
+    if (event.key === "Escape") {
+      setOpen(false);
+      return;
+    }
+
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      const last = field.options.length - 1;
+      if (!open) {
+        const current = field.options.findIndex((option) => option.value === value);
+        setActive(Math.max(0, current));
+        setOpen(true);
+        return;
+      }
+      setActive((index) => (event.key === "ArrowDown" ? Math.min(index + 1, last) : Math.max(index - 1, 0)));
+      return;
+    }
+
+    if (event.key === "Enter" && open) {
+      event.preventDefault();
+      const option = field.options[active];
+      if (option) pick(option.value);
+    }
+  }
+
+  return (
+    <div className="relative flex flex-col gap-1.5">
+      <label htmlFor="scan-heard-from" className="text-label-m text-fg">
+        {field.label}
+      </label>
+      <input type="hidden" name="heardFrom" value={value} />
+      <button
+        id="scan-heard-from"
+        type="button"
+        role="combobox"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-controls={listId}
+        aria-activedescendant={open ? `${listId}-${active}` : undefined}
+        onClick={() => {
+          if (open) {
+            setOpen(false);
+            return;
+          }
+          const current = field.options.findIndex((option) => option.value === value);
+          setActive(Math.max(0, current));
+          setOpen(true);
+        }}
+        onBlur={() => setOpen(false)}
+        onKeyDown={onKeyDown}
+        className={`flex h-12 w-full items-center rounded-xl border bg-surface pr-1.5 pl-4 text-left outline-none focus-visible:outline-none! ${border}`}
+      >
+        <span className={`min-w-0 flex-1 truncate text-base lg:text-body-m ${chosen ? "text-fg" : "text-faint"}`}>
+          {chosen?.label ?? ""}
+        </span>
+        <span className="flex size-9 shrink-0 items-center justify-center">
+          <Image
+            src="/icons/chevron-down.svg"
+            alt=""
+            width={18}
+            height={18}
+            className={open ? "rotate-180" : undefined}
+          />
+        </span>
+      </button>
+      {open ? (
+        <ul
+          id={listId}
+          role="listbox"
+          className="absolute top-full z-20 mt-1 max-h-72 w-full overflow-auto rounded-xl border border-line bg-surface py-1 shadow-(--shadow-planCard)"
+        >
+          {field.options.map((option, index) => (
+            <li key={option.value}>
+              <button
+                id={`${listId}-${index}`}
+                type="button"
+                role="option"
+                aria-selected={option.value === value}
+                onMouseDown={(event) => event.preventDefault()}
+                onMouseEnter={() => setActive(index)}
+                onClick={() => pick(option.value)}
+                className={`flex w-full cursor-pointer px-4 py-2 text-left text-body-m text-fg hover:bg-surface-subtle ${
+                  index === active ? "bg-surface-subtle" : ""
+                }`}
+              >
+                {option.label}
+              </button>
+            </li>
+          ))}
+        </ul>
       ) : null}
     </div>
   );

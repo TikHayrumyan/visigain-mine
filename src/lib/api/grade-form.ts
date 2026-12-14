@@ -8,6 +8,7 @@ import {
   categoryPrefill,
   gradeCopy,
   gradeFormSchema,
+  heardFromChoices,
   placeSelectionSchema,
   selectedWebsite,
   type PlaceSelection,
@@ -167,6 +168,9 @@ export async function gradePage(query: GradeQuery): Promise<GradePage> {
         collect: wording(entries, "site.scan.what_we_collect_on_this_form", gradeCopy.collect),
         weekly: wording(entries, "site.scan.one_free_grade_per_website_each", gradeCopy.weekly),
       },
+      heardFrom: heardFromChoices(form.data.heardFrom, (key) =>
+        wording(entries, key, key === form.data.heardFrom?.label ? "How did you hear about us? (optional)" : ""),
+      ),
     },
   };
 }

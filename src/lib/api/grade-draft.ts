@@ -1,4 +1,4 @@
-import type { PlaceSearchSettings } from "./places";
+import type { HeardFromField, PlaceSearchSettings } from "./places";
 import { gradeCopy } from "./places";
 
 export type GradeCopy = { [Key in keyof typeof gradeCopy]: string };
@@ -29,6 +29,7 @@ export type GradeDraft = {
   /** Shown under the category title only when `category` is empty. */
   suggestions: readonly string[];
   notice: string | null;
+  heardFrom: HeardFromField | null;
 };
 
 export type ScanIntro = {

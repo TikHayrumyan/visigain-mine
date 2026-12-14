@@ -64,6 +64,13 @@ export const placePickRequestSchema = z.object({
   sessionToken: sessionTokenSchema,
 });
 
+const heardFromSchema = z
+  .object({
+    label: z.string().min(1),
+    options: z.array(z.object({ value: z.string().min(1), label: z.string().min(1) })).min(1),
+  })
+  .nullable();
+
 /** `GET /places/form`, minus the search settings the hero already keeps. */
 export const gradeFormSchema = z
   .object({
@@ -80,8 +87,30 @@ export const gradeFormSchema = z
     search: placeSearchSettingsSchema,
     addressSearch: z.object({ available: z.boolean() }),
     words: z.record(z.string(), z.string()),
+    heardFrom: heardFromSchema.optional(),
   })
   .passthrough();
+
+export type HeardFromField = {
+  label: string;
+  options: readonly { value: string; label: string }[];
+};
+
+/** The optional "how did you hear" select. Null while the form sends null or no labeled options. */
+export function heardFromChoices(value: unknown, sentence: (key: string) => string): HeardFromField | null {
+  const parsed = heardFromSchema.safeParse(value);
+  if (!parsed.success || !parsed.data) return null;
+
+  const options = parsed.data.options.flatMap((option) => {
+    const label = sentence(option.label).trim();
+    return label ? [{ value: option.value, label }] : [];
+  });
+  const label = sentence(parsed.data.label).trim();
+
+  if (!label || options.length === 0) return null;
+
+  return { label, options };
+}
 
 export const placeSelectionSchema = z
   .object({

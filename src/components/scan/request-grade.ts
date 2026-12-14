@@ -37,6 +37,13 @@ const FIELD_BY_CODE: Record<string, GradeField> = {
   bot_unavailable: "form",
 };
 
+const HEARD_VALUE = /^[a-z0-9_]{1,40}$/;
+
+function heardValue(value: string): string {
+  const text = value.trim();
+  return HEARD_VALUE.test(text) ? text : "";
+}
+
 function clip(value: string, max: number): string {
   return value.trim().slice(0, max);
 }
@@ -64,6 +71,7 @@ function visitFields(formData: FormData): Record<string, unknown> {
 }
 
 function gradeBody(values: GradeValues, formData: FormData): Record<string, unknown> {
+  const heardFrom = heardValue(values.heardFrom);
   const shared = {
     category: values.category,
     email: values.email,
@@ -74,6 +82,7 @@ function gradeBody(values: GradeValues, formData: FormData): Record<string, unkn
     message: "",
     locale: "en",
     ...visitFields(formData),
+    ...(heardFrom ? { heardFrom } : {}),
   };
 
   if (values.mode === "place") {
