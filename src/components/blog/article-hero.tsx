@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { HeroSurface } from "@/components/home/hero/hero-surface";
 
 /** Characters finish inside the first 0.65s; the subtitle rises over the rest of the first second. */
@@ -7,7 +8,7 @@ const TYPE_WINDOW_MS = 650;
  * The dark panel and the piece's own title. The panel grows with the title, the same way the about hero does.
  * The compact header watches it.
  */
-export function ArticleHero({ title, meta }: { title: string; meta: string }) {
+export function ArticleHero({ title, meta, children }: { title: string; meta?: string; children?: ReactNode }) {
   return (
     <HeroSurface
       aria-labelledby="article-title"
@@ -37,6 +38,7 @@ export function ArticleHero({ title, meta }: { title: string; meta: string }) {
             </span>
           </h1>
           {meta ? <p className="faq-subtitle text-body-l text-muted">{meta}</p> : null}
+          {children ? <div className="faq-subtitle max-w-200">{children}</div> : null}
         </div>
       </div>
     </HeroSurface>

@@ -27,12 +27,16 @@ function MarkdownLink({ href, children }: { href?: string; children?: ReactNode 
   );
 }
 
-const components: Components = {
-  h1: ({ children }) => <h2 className="font-display text-headline-s text-fg">{children}</h2>,
-  h2: ({ children }) => <h2 className="font-display text-headline-s text-fg">{children}</h2>,
+function componentsFor(page: boolean, answer: boolean): Components {
+  const heading = page ? "text-headline-m" : "text-headline-s";
+  const copy = answer ? "text-body-m text-muted" : "text-body-l text-muted";
+
+  return {
+  h1: ({ children }) => <h2 className={`font-display text-fg ${heading}`}>{children}</h2>,
+  h2: ({ children }) => <h2 className={`font-display text-fg ${heading}`}>{children}</h2>,
   h3: ({ children }) => <h3 className="font-display text-title-l text-fg">{children}</h3>,
   h4: ({ children }) => <h4 className="font-display text-title-s text-fg">{children}</h4>,
-  p: ({ children }) => <p className="text-body-l text-muted">{children}</p>,
+  p: ({ children }) => <p className={copy}>{children}</p>,
   a: ({ href, children }) => <MarkdownLink href={href}>{children}</MarkdownLink>,
   strong: ({ children }) => <strong className="font-medium text-fg">{children}</strong>,
   ul: ({ children }) => <ul className="flex list-disc flex-col gap-2 pl-5 text-body-l text-muted">{children}</ul>,
@@ -58,13 +62,25 @@ const components: Components = {
       // eslint-disable-next-line @next/next/no-img-element
       <img src={src} alt={alt ?? ""} className="h-auto max-w-full rounded-card" />
     ) : null,
-};
+  };
+}
 
 /** The approved markdown, set in the same type as the rest of the site. Raw HTML is not rendered. */
-export function ArticleBody({ markdown }: { markdown: string }) {
+export function ArticleBody({
+  markdown,
+  variant = "article",
+}: {
+  markdown: string;
+  variant?: "article" | "page" | "answer";
+}) {
+  const frame =
+    variant === "page"
+      ? "flex max-w-200 flex-col gap-5 [&>h2]:mt-10 [&>h3]:mt-6 [&>h2:first-child]:mt-0 [&>h3:first-child]:mt-0"
+      : "flex max-w-200 flex-col gap-4 [&>h2]:mt-6 [&>h3]:mt-4 [&>h2:first-child]:mt-0 [&>h3:first-child]:mt-0 [&_pre_code]:bg-transparent [&_pre_code]:p-0";
+
   return (
-    <div className="flex max-w-200 flex-col gap-4 [&>h2]:mt-6 [&>h3]:mt-4 [&>h2:first-child]:mt-0 [&>h3:first-child]:mt-0 [&_pre_code]:bg-transparent [&_pre_code]:p-0">
-      <Markdown remarkPlugins={[remarkGfm]} components={components}>
+    <div className={frame}>
+      <Markdown remarkPlugins={[remarkGfm]} components={componentsFor(variant === "page", variant === "answer")}>
         {markdown}
       </Markdown>
     </div>
