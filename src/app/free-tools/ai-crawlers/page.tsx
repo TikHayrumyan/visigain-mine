@@ -2,21 +2,25 @@ import type { Metadata } from "next";
 import { Cta } from "@/components/home/cta/cta";
 import { CrawlerForm } from "@/components/free-tools/crawler-form";
 import { FreeToolHero } from "@/components/free-tools/hero";
+import { FreeToolStory } from "@/components/free-tools/story";
+import { CRAWLER_PAGE } from "@/content/free-tool-pages";
 import { freeTools } from "@/lib/api/free-tools";
 import { placeSearchSettings } from "@/lib/api/place-search";
 import { wordingEntries } from "@/lib/api/wording";
+import { articleShareImage } from "@/lib/article-seo";
 import { toolCopy } from "@/lib/free-tools/copy";
 
-export async function generateMetadata(): Promise<Metadata> {
-  const site = await wordingEntries("site");
-  const copy = toolCopy(site, {});
-
-  return {
-    title: `${copy.crawlersTitle} · Visigain`,
-    description: copy.crawlersLead,
-    alternates: { canonical: "/free-tools/ai-crawlers" },
-  };
-}
+export const metadata: Metadata = {
+  title: CRAWLER_PAGE.seoTitle,
+  description: CRAWLER_PAGE.description,
+  alternates: { canonical: "/free-tools/ai-crawlers" },
+  openGraph: {
+    title: CRAWLER_PAGE.seoTitle,
+    description: CRAWLER_PAGE.description,
+    url: "/free-tools/ai-crawlers",
+    images: [articleShareImage],
+  },
+};
 
 /** Which AI crawlers a website lets in. */
 export default async function AiCrawlersPage() {
@@ -31,7 +35,7 @@ export default async function AiCrawlersPage() {
   return (
     <>
       <FreeToolHero title={copy.crawlersTitle} subtitle={copy.crawlersLead} />
-      <section className="bg-bg pt-12 pb-16 lg:pt-16 lg:pb-24">
+      <section className="bg-bg pt-12 lg:pt-16">
         <div className="mx-auto w-full max-w-360 px-5 lg:px-30">
           {catalogue.crawlersAvailable ? (
             <CrawlerForm siteKey={catalogue.siteKey} action={catalogue.crawlerAction} copy={copy} />
@@ -40,6 +44,7 @@ export default async function AiCrawlersPage() {
           )}
         </div>
       </section>
+      <FreeToolStory body={CRAWLER_PAGE.body} questions={CRAWLER_PAGE.questions} />
       <Cta search={search} />
     </>
   );
