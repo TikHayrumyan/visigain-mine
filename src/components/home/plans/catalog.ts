@@ -21,7 +21,7 @@ export const PLANS: readonly Plan[] = [
     tag: "Start here",
     tagTone: "neutral",
     name: "Free Scan",
-    price: "$0",
+    price: "",
     figure: "price",
     features: ["Your grade and score", "Top three findings", "How you compare locally"],
     cta: FREE_SCAN.label,
@@ -32,7 +32,7 @@ export const PLANS: readonly Plan[] = [
     tag: "One time",
     tagTone: "neutral",
     name: "Full Visibility Grade Report",
-    price: "$99",
+    price: "",
     note: "one time",
     figure: "price",
     features: [
@@ -48,7 +48,7 @@ export const PLANS: readonly Plan[] = [
     tag: "Most chosen",
     tagTone: "ok",
     name: "Monitoring",
-    price: "$149",
+    price: "",
     note: "a month",
     figure: "price",
     features: ["Weekly checks", "Alerts when something changes", "Monthly progress report"],
@@ -68,14 +68,6 @@ export const PLANS: readonly Plan[] = [
     highlighted: false,
   },
 ];
-
-/**
- * The pricing page's cards. The full report is $199 here; Home still shows $99.
- * The mobile frame's plan card still says $99, which the design notes flag as a mistake.
- */
-export const PAGE_PLANS: readonly Plan[] = PLANS.map((plan) =>
-  plan.price === "$99" ? { ...plan, price: "$199" } : plan,
-);
 
 const API_PRICE = {
   "Free Scan": "free",

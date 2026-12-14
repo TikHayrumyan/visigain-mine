@@ -12,12 +12,6 @@ type IncludedPrices = {
   monitoring: string;
 };
 
-const DESIGN_PRICES: IncludedPrices = {
-  free: "$0",
-  fullReport: "$199 one time",
-  monitoring: "$149 a month",
-};
-
 const CARDS: readonly { name: string; price: keyof IncludedPrices | "proposal"; items: readonly string[] }[] = [
   {
     name: "Free Scan",
@@ -67,7 +61,7 @@ export function Included({ prices }: { prices?: IncludedPrices }) {
   const reduceMotion = useReducedMotion();
   const shown = prices
     ? { free: prices.free, fullReport: `${prices.fullReport} one time`, monitoring: `${prices.monitoring} a month` }
-    : DESIGN_PRICES;
+    : null;
 
   return (
     <section className="bg-bg pt-hero lg:pt-35">
@@ -89,9 +83,11 @@ export function Included({ prices }: { prices?: IncludedPrices }) {
             >
               <div className="flex items-baseline justify-between gap-4">
                 <h3 className="font-display text-headline-s text-fg">{card.name}</h3>
-                <p className="shrink-0 font-display text-title-s text-muted">
-                  {card.price === "proposal" ? "Custom" : shown[card.price]}
-                </p>
+                {card.price === "proposal" ? (
+                  <p className="shrink-0 font-display text-title-s text-muted">Custom</p>
+                ) : shown ? (
+                  <p className="shrink-0 font-display text-title-s text-muted">{shown[card.price]}</p>
+                ) : null}
               </div>
               <ul className="flex flex-col gap-3 border-t border-line pt-5">
                 {card.items.map((item) => (

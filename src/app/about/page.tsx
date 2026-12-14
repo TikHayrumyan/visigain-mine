@@ -6,6 +6,7 @@ import { aboutContent } from "@/lib/api/about";
 
 export const metadata: Metadata = {
   title: "About · Visigain",
+  alternates: { canonical: "/about" },
 };
 
 /** The company page: the same dark title, narrow card and closing scan as the other pages. */

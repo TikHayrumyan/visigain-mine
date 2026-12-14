@@ -47,8 +47,15 @@ export function Result({
         label: area.label,
         width: Math.min(100, Math.max(0, area.score ?? 0)),
         bar: barTone(area.score),
+        score: area.score,
       }))
-    : AREAS.map((area) => ({ name: area.name, label: String(area.score), width: area.score, bar: area.bar }));
+    : AREAS.map((area) => ({
+        name: area.name,
+        label: String(area.score),
+        width: area.score,
+        bar: area.bar,
+        score: area.score,
+      }));
   const letter = live?.letter ?? "B";
   const score = live?.score ?? "75.9";
 
@@ -182,7 +189,7 @@ export function Result({
 
           {live ? <ResultDetails grade={live} /> : null}
           <ReportOffer
-            label={live ? (reportLabel ?? "Get the Full Report") : "Get the Full Report ($199)"}
+            label={live ? (reportLabel ?? "Get the Full Report") : "Get the Full Report"}
             locked={live?.lockedFixes ?? null}
             areas={areas}
           />
@@ -285,7 +292,7 @@ function ReportOffer({
 }: {
   label: string;
   locked?: string | null;
-  areas: readonly { name: string; label: string; width: number; bar: string }[];
+  areas: readonly { name: string; label: string; width: number; bar: string; score: number | null }[];
 }) {
   return (
     <HeroSurface
@@ -335,7 +342,7 @@ function ReportOffer({
           <AreaScoresCard
             areas={areas.map((area) => ({
               name: area.name,
-              score: area.width > 0 ? area.width : undefined,
+              score: area.score ?? undefined,
               bar: area.bar,
               label: area.label,
             }))}

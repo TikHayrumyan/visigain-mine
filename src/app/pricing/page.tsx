@@ -8,6 +8,7 @@ import { livePricing } from "@/lib/api/pricing";
 
 export const metadata: Metadata = {
   title: "Pricing · Visigain",
+  alternates: { canonical: "/pricing" },
 };
 
 /** Plans, what each one includes, and the pricing questions. */

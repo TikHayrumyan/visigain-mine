@@ -59,7 +59,7 @@ function prepaidAmount(terms: readonly { term: string; amountCents: number }[] |
   return match ? formatUsd(match.amountCents) : null;
 }
 
-/** Prices and the pricing-page questions. A failure leaves the page on its design copy. */
+/** Prices and the pricing-page questions. A failure leaves the price off the card. */
 export async function livePricing(): Promise<LivePricing | null> {
   try {
     const [pricingResult, optionsResult] = await Promise.allSettled([

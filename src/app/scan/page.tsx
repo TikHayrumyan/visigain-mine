@@ -4,6 +4,7 @@ import { gradePage } from "@/lib/api/grade-form";
 
 export const metadata: Metadata = {
   title: "Free scan · Visigain",
+  alternates: { canonical: "/scan" },
 };
 
 type Search = Record<string, string | string[] | undefined>;

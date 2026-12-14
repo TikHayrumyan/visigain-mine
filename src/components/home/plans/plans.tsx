@@ -78,18 +78,20 @@ function PlanCard({ plan, index, bare }: { plan: Plan; index: number; bare: bool
         </span>
         <h3 className={`font-display text-title-l ${ink ? "text-white" : "text-fg"}`}>{plan.name}</h3>
       </div>
-      <p className="flex items-baseline gap-1.5">
-        <span
-          className={`font-display whitespace-nowrap ${ink ? "text-white" : "text-fg"} ${
-            plan.figure === "proposal"
-              ? "text-[32px] leading-9 tracking-[-0.03em]"
-              : "text-headline-m lg:text-display-s"
-          }`}
-        >
-          {plan.price}
-        </span>
-        {plan.note ? <span className={`text-body-m ${ink ? "text-faint" : "text-muted"}`}>{plan.note}</span> : null}
-      </p>
+      {plan.price ? (
+        <p className="flex items-baseline gap-1.5">
+          <span
+            className={`font-display whitespace-nowrap ${ink ? "text-white" : "text-fg"} ${
+              plan.figure === "proposal"
+                ? "text-[32px] leading-9 tracking-[-0.03em]"
+                : "text-headline-m lg:text-display-s"
+            }`}
+          >
+            {plan.price}
+          </span>
+          {plan.note ? <span className={`text-body-m ${ink ? "text-faint" : "text-muted"}`}>{plan.note}</span> : null}
+        </p>
+      ) : null}
       <div className={`h-px w-full ${ink ? "bg-muted" : "bg-line"}`} />
       <ul className="flex flex-1 flex-col gap-3">
         {plan.features.map((feature) => (

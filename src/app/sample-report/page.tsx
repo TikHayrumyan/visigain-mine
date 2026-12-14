@@ -6,6 +6,7 @@ import { wordingSentence } from "@/lib/api/wording";
 
 export const metadata: Metadata = {
   title: "Sample report · Visigain",
+  alternates: { canonical: "/sample-report" },
 };
 
 /** A sample of a full report. The cards come from GET /sample-report. */

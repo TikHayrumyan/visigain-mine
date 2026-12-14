@@ -5,6 +5,7 @@ import { contactBot } from "@/lib/api/site";
 
 export const metadata: Metadata = {
   title: "Contact · Visigain",
+  alternates: { canonical: "/contact" },
 };
 
 /** A short form, the office email, and the map. Booking a call is not wired up yet. */

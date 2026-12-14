@@ -7,6 +7,7 @@ import { Cta } from "@/components/home/cta/cta";
 
 export const metadata: Metadata = {
   title: "Blog · Visigain",
+  alternates: { canonical: "/blog" },
 };
 
 /** The hero and the closing scan render first. The list streams in when the articles have been read. */

@@ -6,6 +6,7 @@ import { wording, wordingEntries } from "@/lib/api/wording";
 
 export const metadata: Metadata = {
   title: "Grading · Visigain",
+  alternates: { canonical: "/scan/waiting" },
 };
 
 type Search = Record<string, string | string[] | undefined>;

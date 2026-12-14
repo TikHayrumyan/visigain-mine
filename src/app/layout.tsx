@@ -68,6 +68,9 @@ const poppins = localFont({
 export const metadata: Metadata = {
   metadataBase: new URL(APP_HOST),
   title: "Visigain: the Visibility Grade for local businesses",
+  openGraph: {
+    images: [{ url: "/og.webp", width: 1200, height: 630, alt: "Visigain: the Visibility Grade" }],
+  },
 };
 
 export const viewport: Viewport = { themeColor: BRAND.ink, colorScheme: "light" };

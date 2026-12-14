@@ -18,11 +18,12 @@ export async function generateMetadata({ params }: PageProps<"/blog/[slug]">): P
 
   const result = await articleBySlug(slug);
 
-  if (result.kind !== "ok") return { title: "Blog · Visigain" };
+  if (result.kind !== "ok") return { title: "Blog · Visigain", alternates: { canonical: `/blog/${slug}` } };
 
   return {
     title: `${result.article.title} · Visigain`,
     description: result.article.summary || undefined,
+    alternates: { canonical: `/blog/${result.article.slug}` },
   };
 }
 

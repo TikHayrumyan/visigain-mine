@@ -339,7 +339,7 @@ export function gradeView(scan: Scan, entries: Record<string, string>): LiveGrad
     score: scoreLabel(score),
     average: readAverage(scan, score, entries),
     areas: (grade.areas ?? []).map((area) => {
-      const score = typeof area.score === "number" && area.score > 0 ? area.score : null;
+      const score = typeof area.score === "number" ? area.score : null;
       return {
         name: area.name,
         score,

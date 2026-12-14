@@ -1,5 +1,5 @@
 import { HeroSurface } from "@/components/home/hero/hero-surface";
-import { PAGE_PLANS, withApiPrices } from "@/components/home/plans/catalog";
+import { PLANS, withApiPrices } from "@/components/home/plans/catalog";
 import { Plans } from "@/components/home/plans/plans";
 import type { LivePricing } from "@/lib/api/pricing";
 
@@ -8,12 +8,10 @@ const TITLE = "Pick how far you want to go";
 /** Characters finish inside the first 0.65s; the subtitle rises over the rest of the first second. */
 const TYPE_WINDOW_MS = 650;
 
-function prepaidNote(pricing: LivePricing | null): string {
-  const monthly = pricing?.monitoring ?? "$149";
-  const six = pricing?.sixMonths ?? "$790";
-  const year = pricing?.year ?? "$1,490";
+function prepaidNote(pricing: LivePricing): string | null {
+  if (!pricing.sixMonths || !pricing.year) return null;
 
-  return `Also available paid in advance: ${six} for 6 months or ${year} for 12 months, plus tax if tax applies. At the end of a prepaid term the plan continues monthly at the then-current price, currently ${monthly} a month, until you cancel. You can cancel online at visigain.com/account.`;
+  return `Also available paid in advance: ${pricing.sixMonths} for 6 months or ${pricing.year} for 12 months, plus tax if tax applies. At the end of a prepaid term the plan continues monthly at the then-current price, currently ${pricing.monitoring} a month, until you cancel. You can cancel online at visigain.com/account.`;
 }
 
 /**
@@ -21,7 +19,8 @@ function prepaidNote(pricing: LivePricing | null): string {
  * finish on the page background, the same way the frame draws them. The compact header watches it.
  */
 export function PricingHero({ pricing }: { pricing: LivePricing | null }) {
-  const plans = pricing ? withApiPrices(PAGE_PLANS, pricing) : PAGE_PLANS;
+  const plans = pricing ? withApiPrices(PLANS, pricing) : PLANS;
+  const prepaid = pricing ? prepaidNote(pricing) : null;
   return (
     <section className="bg-bg">
       <HeroSurface
@@ -62,7 +61,7 @@ export function PricingHero({ pricing }: { pricing: LivePricing | null }) {
         <Plans plans={plans} bare />
       </div>
       <div className="mx-auto mt-7 w-full max-w-360 px-5 lg:mt-14 lg:px-30">
-        <p className="mx-auto max-w-200  lg:text-center text-body-l text-muted">{prepaidNote(pricing)}</p>
+        {prepaid ? <p className="mx-auto max-w-200  lg:text-center text-body-l text-muted">{prepaid}</p> : null}
       </div>
     </section>
   );

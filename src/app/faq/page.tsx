@@ -7,6 +7,7 @@ import { liveFaq } from "@/lib/api/faq";
 
 export const metadata: Metadata = {
   title: "Frequently asked questions · Visigain",
+  alternates: { canonical: "/faq" },
 };
 
 /** The standalone FAQ: the same header, list, scan panel and footer as Home, with its own title. */

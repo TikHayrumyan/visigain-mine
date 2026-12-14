@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Hero } from "@/components/home/hero/hero";
 import { placeSearchSettings } from "@/lib/api/place-search";
 import { reviewRatings } from "@/components/home/review-ratings/ratings";
@@ -18,6 +19,10 @@ import { Cta } from "@/components/home/cta/cta";
 import { wording, wordingEntries } from "@/lib/api/wording";
 import { WhoItsFor } from "@/components/home/who-its-for/who-its-for";
 import { YouVsTop } from "@/components/home/you-vs-top/you-vs-top";
+
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+};
 
 export default async function HomePage() {
   const [search, pricing, audience, testimonials, scores, faq, entries] = await Promise.all([
