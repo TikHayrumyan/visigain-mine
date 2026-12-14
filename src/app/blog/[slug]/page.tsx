@@ -8,6 +8,7 @@ import { BlogNoticeBlock } from "@/components/blog/blog-notice";
 import { blogChipClass } from "@/components/blog/chip";
 import { ARTICLE_LOAD_FAILED, blogHref, metaLine, publishedLabel, readingLabel } from "@/components/blog/format";
 import { Cta } from "@/components/home/cta/cta";
+import { articleHead, articleJsonLd, articleShareImage } from "@/lib/article-seo";
 import { articleBySlug, articleSlug } from "@/lib/api/articles";
 import { wordingSentence } from "@/lib/api/wording";
 
@@ -20,10 +21,19 @@ export async function generateMetadata({ params }: PageProps<"/blog/[slug]">): P
 
   if (result.kind !== "ok") return { title: "Blog · Visigain", alternates: { canonical: `/blog/${slug}` } };
 
+  const head = articleHead(result.article);
+
   return {
-    title: `${result.article.title} · Visigain`,
-    description: result.article.summary || undefined,
-    alternates: { canonical: `/blog/${result.article.slug}` },
+    title: head.title,
+    description: head.description,
+    alternates: { canonical: head.canonical },
+    openGraph: {
+      title: head.title,
+      description: head.description,
+      url: head.canonical,
+      images: [articleShareImage],
+    },
+    ...(head.noindex ? { robots: { index: false } } : {}),
   };
 }
 
@@ -62,6 +72,10 @@ export default async function BlogArticlePage({ params }: PageProps<"/blog/[slug
 
   return (
     <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(articleJsonLd(article)).replaceAll("<", "\\u003c") }}
+      />
       <ArticleHero title={article.title} meta={meta} />
       <section className="bg-bg pt-12 lg:pt-16">
         <div className="mx-auto flex w-full max-w-360 flex-col gap-10 px-5 lg:px-30">

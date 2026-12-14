@@ -45,8 +45,27 @@ const listSchema = z
  * Legal documents on this API name their markdown `bodyMarkdown`.
  * The article detail is not given its own field list, so it uses the same name.
  */
+const seoSchema = z
+  .object({
+    title: z.string().nullish(),
+    description: z.string().nullish(),
+    canonicalUrl: z.string().nullish(),
+    noindex: z.boolean().nullish(),
+  })
+  .passthrough();
+
+const authorSchema = z
+  .object({
+    name: z.string().nullish(),
+    url: z.string().nullish(),
+  })
+  .passthrough();
+
 const articleSchema = summarySchema.extend({
   bodyMarkdown: z.string(),
+  updatedAt: z.string().nullish(),
+  seo: seoSchema.nullish(),
+  author: authorSchema.nullish(),
 });
 
 const fieldSchema = (max: number) => z.string().trim().min(1).max(max);
@@ -82,6 +101,13 @@ export type ArticleList = {
 
 export type Article = ArticleSummary & {
   bodyMarkdown: string;
+  updatedAt: string | null;
+  seoTitle: string | null;
+  seoDescription: string | null;
+  canonicalUrl: string | null;
+  noindex: boolean;
+  authorName: string | null;
+  authorUrl: string | null;
 };
 
 export type ArticleLoad = { kind: "ok"; article: Article } | { kind: "missing" } | { kind: "error" };
@@ -190,6 +216,35 @@ export async function articleList(query: ArticleQuery): Promise<ArticleListResul
   }
 }
 
+function httpUrl(value: string | null | undefined): string | null {
+  const text = value?.trim() ?? "";
+  if (!text) return null;
+
+  try {
+    const url = new URL(text);
+    return url.protocol === "https:" || url.protocol === "http:" ? url.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
+function articleFrom(data: z.infer<typeof articleSchema>): Article | null {
+  const summary = summaryFrom(data);
+  if (!summary) return null;
+
+  return {
+    ...summary,
+    bodyMarkdown: data.bodyMarkdown,
+    updatedAt: data.updatedAt?.trim() || null,
+    seoTitle: data.seo?.title?.trim() || null,
+    seoDescription: data.seo?.description?.trim() || null,
+    canonicalUrl: data.seo?.canonicalUrl?.trim() || null,
+    noindex: data.seo?.noindex === true,
+    authorName: data.author?.name?.trim() || null,
+    authorUrl: httpUrl(data.author?.url),
+  };
+}
+
 /** One published piece. A 404 is missing. Any other failure is an error, including a body we cannot read. */
 export async function articleBySlug(slug: string): Promise<ArticleLoad> {
   if (!articleSlug(slug)) return { kind: "missing" };
@@ -204,11 +259,11 @@ export async function articleBySlug(slug: string): Promise<ArticleLoad> {
 
     if (!parsed.success) return { kind: "error" };
 
-    const summary = summaryFrom(parsed.data);
+    const article = articleFrom(parsed.data);
 
-    if (!summary) return { kind: "error" };
+    if (!article) return { kind: "error" };
 
-    return { kind: "ok", article: { ...summary, bodyMarkdown: parsed.data.bodyMarkdown } };
+    return { kind: "ok", article };
   } catch {
     return { kind: "error" };
   }
