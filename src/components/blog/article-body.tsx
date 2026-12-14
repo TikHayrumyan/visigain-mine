@@ -29,7 +29,7 @@ function MarkdownLink({ href, children }: { href?: string; children?: ReactNode 
 
 function componentsFor(page: boolean, answer: boolean): Components {
   const heading = page ? "text-headline-m" : "text-headline-s";
-  const copy = answer ? "text-body-m text-muted" : "text-body-l text-muted";
+  const copy = answer ? "text-body-m text-muted" : "text-body-l text-muted ";
 
   return {
   h1: ({ children }) => <h2 className={`font-display text-fg ${heading}`}>{children}</h2>,
@@ -76,7 +76,7 @@ export function ArticleBody({
   const frame =
     variant === "page"
       ? "flex max-w-200 flex-col gap-5 [&>h2]:mt-10 [&>h3]:mt-6 [&>h2:first-child]:mt-0 [&>h3:first-child]:mt-0"
-      : "flex max-w-200 flex-col gap-4 [&>h2]:mt-6 [&>h3]:mt-4 [&>h2:first-child]:mt-0 [&>h3:first-child]:mt-0 [&_pre_code]:bg-transparent [&_pre_code]:p-0";
+      : "flex max-w-200 flex-col gap-4 [&>h2]:mt-6 [&>h3]:mt-4 [&>h2:first-child]:mt-0 [&>h3:first-child]:mt-0 [&_pre_code]:bg-transparent [&_pre_code]:p-0 pb-4";
 
   return (
     <div className={frame}>

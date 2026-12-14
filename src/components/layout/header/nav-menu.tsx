@@ -48,7 +48,7 @@ export function NavMenu({
   }, [open]);
 
   return (
-    <div className="relative" onMouseEnter={openMenu} onMouseLeave={scheduleClose}>
+    <div className="relative flex h-full items-center" onMouseEnter={openMenu} onMouseLeave={scheduleClose}>
       <button
         type="button"
         aria-expanded={open}
@@ -60,14 +60,14 @@ export function NavMenu({
         {label}
         <Image
           src="/icons/chevron-down.svg"
-          alt=""
+          alt="icon for chevron down"
           width={18}
           height={18}
           className={open ? "rotate-180" : undefined}
         />
       </button>
       {open ? (
-        <div className={`absolute top-full z-40 pt-3 ${align === "end" ? "right-0" : "left-0"}`}>
+        <div className={`absolute top-full z-40 pt-1 ${align === "end" ? "right-0" : "left-0"}`}>
           <div
             id={panelId}
             className="rounded-xl border border-line bg-surface p-2 shadow-(--shadow-planCard)"

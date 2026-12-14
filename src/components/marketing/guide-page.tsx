@@ -34,7 +34,6 @@ export async function GuidePageView({ page }: { page: GuidePage }) {
       ) : null}
       {view.questions.length > 0 ? (
         <Faq
-          layout="stack"
           heading="Questions owners ask"
           questions={view.questions.map((item) => ({
             question: item.question,

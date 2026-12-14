@@ -13,7 +13,7 @@ const NAV_TRACK: Record<string, TrackClick> = {
 /** The wide screen's main links and the free scan button, in the header and in the compact header. */
 export function MainNav({ menus }: { menus: { solutions: GuideLink[]; features: GuideGroup[] } }) {
   return (
-    <nav aria-label="Main" className="hidden items-center gap-6 lg:flex">
+    <nav aria-label="Main" className="hidden items-center gap-6 self-stretch lg:flex">
       <NavMenu label="Solutions">
         <ul className="min-w-52">
           {menus.solutions.map((link) => (
